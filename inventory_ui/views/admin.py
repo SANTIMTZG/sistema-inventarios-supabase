@@ -2,11 +2,10 @@
 
 import gradio as gr
 
-from ..components import (
-    chart_panel, frontend_confirmation, metrics, page_header,
-)
+from ..components import frontend_confirmation, metrics, page_header
 from ..dashboards import admin_dashboard
 from ..data import USERS
+from ..reports import reports_workspace
 
 def admin_overview():
     page_header(
@@ -137,53 +136,7 @@ def reports_page():
         "Analiza información consolidada mediante parámetros.",
         "Exportar reporte",
     )
-    with gr.Row(elem_classes=["filter-row"]):
-        gr.Dropdown(
-            ["Noviembre 2025", "Octubre 2025", "Septiembre 2025"],
-            value="Noviembre 2025",
-            label="Periodo",
-        )
-        gr.Dropdown(
-            ["Todos", "Central", "Norte", "Sur"], value="Todos", label="Almacén"
-        )
-        gr.Dropdown(
-            ["Todas", "Herramientas", "Seguridad", "Materiales"],
-            value="Todas",
-            label="Categoría",
-        )
-        gr.Button("Aplicar parámetros", variant="primary")
-    metrics(
-        [
-            ("Valor total", "$1,284,920", "+8.4%", "este periodo"),
-            ("Rotación promedio", "4.8x", "Meta 5.2x", "mensual"),
-            ("Cobertura", "42 días", "Óptimo", "inventario actual"),
-            ("Bajo mínimo", "18", "-4", "vs. mes anterior"),
-        ]
-    )
-    with gr.Row(elem_classes=["dashboard-grid"]):
-        gr.HTML(chart_panel(), scale=2)
-        with gr.Column(scale=1, elem_classes=["procedure-card"]):
-            gr.HTML(
-                '<div class="section-title"><span>PROCEDIMIENTOS Y FUNCIONES</span><h2>Ejecución parametrizada</h2></div>'
-            )
-            process = gr.Dropdown(
-                [
-                    "sp_generar_kardex",
-                    "sp_transferir_existencias",
-                    "fn_stock_disponible",
-                    "fn_valor_inventario",
-                ],
-                label="Proceso",
-            )
-            gr.Textbox(label="Producto", placeholder="ID o SKU")
-            gr.Dropdown(["Central", "Norte", "Sur"], label="Almacén")
-            execute = gr.Button("Ejecutar proceso", variant="primary")
-            result = gr.Markdown()
-            execute.click(
-                lambda value: f"**{value or 'Proceso'} preparado con parámetros seguros.**",
-                inputs=[process],
-                outputs=[result],
-            )
+    reports_workspace()
 
 
 def users_page():
