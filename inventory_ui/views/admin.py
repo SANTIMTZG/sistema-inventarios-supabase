@@ -2,6 +2,8 @@
 
 import gradio as gr
 
+from ..controls import dashboard_dropdown
+
 from ..components import frontend_confirmation, metrics, page_header
 from ..dashboards import admin_dashboard
 from ..data import USERS
@@ -65,7 +67,7 @@ def catalogs_page():
                     with gr.Row():
                         gr.Textbox(label="Código")
                         gr.Textbox(label="Nombre", scale=2)
-                        gr.Dropdown(["Activo", "Inactivo"], label="Estado")
+                        dashboard_dropdown(["Activo", "Inactivo"], label="Estado")
                     button = gr.Button("Guardar registro", variant="primary")
                     message = gr.Markdown()
                     button.click(
@@ -168,8 +170,8 @@ def users_page():
         with gr.Row():
             gr.Textbox(label="Nombre completo")
             gr.Textbox(label="Correo electrónico")
-            gr.Dropdown(["Administrador", "Trabajador", "Cliente"], label="Rol")
-            gr.Dropdown(["Todos", "Central", "Norte", "Sur"], label="Alcance")
+            dashboard_dropdown(["Administrador", "Trabajador", "Cliente"], label="Rol")
+            dashboard_dropdown(["Todos", "Central", "Norte", "Sur"], label="Alcance")
         button = gr.Button("Crear usuario", variant="primary")
         message = gr.Markdown()
         button.click(lambda: frontend_confirmation("Usuario"), outputs=[message])

@@ -2,6 +2,8 @@
 
 import gradio as gr
 
+from .controls import dashboard_dropdown
+
 from .data import MOVEMENTS, PRODUCTS
 from .feedback import InterfaceState, inline_feedback, state_markup
 
@@ -151,12 +153,12 @@ def inventory_page(role: str):
             with gr.Row():
                 sku = gr.Textbox(label="SKU", placeholder="FER-2049")
                 name = gr.Textbox(label="Nombre del producto", scale=2)
-                category = gr.Dropdown(
+                category = dashboard_dropdown(
                     ["Herramientas", "Seguridad", "Materiales", "Eléctrico"],
                     label="Categoría",
                 )
             with gr.Row():
-                unit = gr.Dropdown(["Pieza", "Caja", "Litro"], label="Unidad")
+                unit = dashboard_dropdown(["Pieza", "Caja", "Litro"], label="Unidad")
                 cost = gr.Number(label="Costo unitario", minimum=0)
                 minimum = gr.Number(label="Stock mínimo", minimum=0)
             save = gr.Button("Guardar producto", variant="primary")

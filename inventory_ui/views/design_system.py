@@ -2,6 +2,8 @@
 
 import gradio as gr
 
+from ..controls import dashboard_dropdown
+
 from ..accessibility import accessibility_audit_panel
 from ..design_system import IconName, StatusTone, icon, status_badge
 from ..dialogs import dialog_gallery
@@ -81,7 +83,7 @@ def design_system_page():
                 gr.Button("Secundaria", variant="secondary")
                 gr.Button("Destructiva", variant="stop")
             gr.Textbox(label="Campo de texto", placeholder="Contenido de ejemplo")
-            gr.Dropdown(["Opción uno", "Opción dos"], label="Selector")
+            dashboard_dropdown(["Opción uno", "Opción dos"], label="Selector")
         with gr.Column(elem_classes=["ds-showcase"]):
             gr.HTML('<header><span>SUPERFICIES</span><h2>Tarjetas</h2></header>')
             gr.HTML(

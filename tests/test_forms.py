@@ -23,7 +23,8 @@ class FormStructureTests(TestCase):
             "form-counter",
             "form-disabled",
             "form-autocomplete",
-            "gr.DateTime",
+            "dashboard_dropdown",
+            "dashboard_date_picker",
         ):
             self.assertIn(symbol, source)
 

@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 import gradio as gr
 
+from ..controls import dashboard_dropdown
+
 from ..components import frontend_confirmation, page_header
 from ..design_system import IconName, StatusTone, icon, status_badge
 from ..feedback import InterfaceState, state_markup
@@ -122,7 +124,7 @@ def product_edit_page() -> DetailActions:
         with gr.Row():
             gr.Textbox(label="SKU", value="FER-2048")
             gr.Textbox(label="Nombre", value="Taladro modelo X2", scale=2)
-            gr.Dropdown(
+            dashboard_dropdown(
                 ["Herramientas", "Seguridad", "Materiales"],
                 value="Herramientas",
                 label="Categoría",
@@ -133,10 +135,10 @@ def product_edit_page() -> DetailActions:
             lines=3,
         )
         with gr.Row():
-            gr.Dropdown(["Pieza", "Caja"], value="Pieza", label="Unidad")
+            dashboard_dropdown(["Pieza", "Caja"], value="Pieza", label="Unidad")
             gr.Number(label="Costo unitario", value=2480, minimum=0)
             gr.Number(label="Stock mínimo", value=20, minimum=0)
-            gr.Dropdown(["Activo", "Inactivo"], value="Activo", label="Estado")
+            dashboard_dropdown(["Activo", "Inactivo"], value="Activo", label="Estado")
         with gr.Row():
             cancel = gr.Button("Cancelar")
             save = gr.Button("Guardar cambios", variant="primary")
@@ -199,7 +201,7 @@ def movement_detail_page(role: str) -> DetailActions:
             gr.HTML(
                 '<div class="danger-note"><strong>Operación crítica</strong><span>La reversión creará un movimiento compensatorio y conservará la auditoría.</span></div>'
             )
-            reason = gr.Dropdown(
+            reason = dashboard_dropdown(
                 [
                     "Captura incorrecta",
                     "Recepción duplicada",
@@ -337,7 +339,7 @@ def incident_detail_page() -> DetailActions:
             gr.HTML(
                 '<header><div><span>RESOLUCIÓN</span><h2>Cerrar incidencia</h2></div></header>'
             )
-            gr.Dropdown(
+            dashboard_dropdown(
                 [
                     "Ajuste autorizado",
                     "Error de ubicación",
@@ -411,12 +413,12 @@ def user_detail_page() -> DetailActions:
         with gr.Row():
             gr.Textbox(label="Nombre", value="Diego Santos")
             gr.Textbox(label="Correo", value="operador@almacen.com")
-            gr.Dropdown(
+            dashboard_dropdown(
                 ["Administrador", "Trabajador", "Cliente"],
                 value="Trabajador",
                 label="Rol",
             )
-            gr.Dropdown(
+            dashboard_dropdown(
                 ["Central", "Norte", "Sur"], value="Central", label="Almacén"
             )
         with gr.Row():

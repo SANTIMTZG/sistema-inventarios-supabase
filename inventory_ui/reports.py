@@ -4,6 +4,8 @@ from html import escape
 
 import gradio as gr
 
+from .controls import dashboard_dropdown
+
 from .feedback import InterfaceState, inline_feedback, state_markup
 
 
@@ -163,7 +165,7 @@ def reports_workspace():
                 elem_classes=["advanced-report-filters"],
             ):
                 with gr.Row(elem_classes=["report-filter-grid"]):
-                    period = gr.Dropdown(
+                    period = dashboard_dropdown(
                         [
                             "Noviembre 2025",
                             "Octubre 2025",
@@ -189,12 +191,12 @@ def reports_workspace():
                         value=["Entradas", "Salidas"],
                         label="Movimientos",
                     )
-                    status = gr.Dropdown(
+                    status = dashboard_dropdown(
                         ["Todos", "Disponible", "Bajo", "Crítico"],
                         value="Todos",
                         label="Estado de inventario",
                     )
-                    grouping = gr.Dropdown(
+                    grouping = dashboard_dropdown(
                         ["Almacén", "Categoría", "Producto", "Semana"],
                         value="Almacén",
                         label="Agrupar por",
@@ -332,7 +334,7 @@ def reports_workspace():
                             value="Vertical",
                             label="Orientación",
                         )
-                        gr.Dropdown(
+                        dashboard_dropdown(
                             ["Carta", "A4", "Oficio"],
                             value="Carta",
                             label="Tamaño de página",

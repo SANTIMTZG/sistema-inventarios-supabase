@@ -5,6 +5,8 @@ from typing import Any
 
 import gradio as gr
 
+from .controls import dashboard_date_picker, dashboard_dropdown
+
 from .components import frontend_confirmation
 from .data import PRODUCTS
 
@@ -254,7 +256,7 @@ def _line_item_editor(initial_rows: list[list[Any]]):
         "<p>Busca por SKU o nombre; cada producto puede agregarse una sola vez.</p></div>"
     )
     with gr.Row(elem_classes=["line-item-controls"]):
-        product = gr.Dropdown(
+        product = dashboard_dropdown(
             PRODUCT_CHOICES,
             label="Producto *",
             info="Escribe para filtrar el catálogo.",
@@ -316,7 +318,7 @@ def movement_form(kind: str = "Todos"):
                     "<p>Los campos marcados con * son obligatorios.</p></div>"
                 )
                 with gr.Row(elem_classes=["form-grid"]):
-                    movement_kind = gr.Dropdown(
+                    movement_kind = dashboard_dropdown(
                         ["ENTRADA", "SALIDA", "AJUSTE", "TRANSFERENCIA"],
                         value=initial_kind,
                         label="Tipo de movimiento *",
@@ -331,11 +333,9 @@ def movement_form(kind: str = "Todos"):
                             elem_classes=["form-required"],
                         )
                         folio_error = gr.HTML()
-                    date = gr.DateTime(
+                    date = dashboard_date_picker(
                         label="Fecha del movimiento *",
-                        value="2025-11-14",
-                        include_time=False,
-                        type="string",
+                        value="14/11/2025",
                         elem_classes=["form-required", "date-field"],
                     )
                     responsible = gr.Textbox(
@@ -346,13 +346,13 @@ def movement_form(kind: str = "Todos"):
                         elem_classes=["form-disabled"],
                     )
                 with gr.Row(elem_classes=["form-grid"]):
-                    origin = gr.Dropdown(
+                    origin = dashboard_dropdown(
                         ["Proveedor externo", "Central", "Norte", "Sur"],
                         value=default_origin,
                         label="Origen *",
                         elem_classes=["form-required"],
                     )
-                    destination = gr.Dropdown(
+                    destination = dashboard_dropdown(
                         ["Central", "Norte", "Sur", "Producción", "Cliente"],
                         value=default_destination,
                         label="Destino *",
@@ -473,7 +473,7 @@ def request_form():
                         elem_classes=["form-disabled"],
                     )
                     with gr.Column():
-                        warehouse = gr.Dropdown(
+                        warehouse = dashboard_dropdown(
                             ["Central", "Norte", "Sur"],
                             value=None,
                             label="Almacén de atención *",
@@ -481,16 +481,14 @@ def request_form():
                             elem_classes=["form-required"],
                         )
                         warehouse_error = gr.HTML()
-                    date = gr.DateTime(
+                    date = dashboard_date_picker(
                         label="Fecha requerida *",
-                        value="2025-11-18",
-                        include_time=False,
-                        type="string",
+                        value="18/11/2025",
                         elem_classes=["form-required", "date-field"],
                     )
                 with gr.Row(elem_classes=["form-grid"]):
                     with gr.Column():
-                        cost_center = gr.Dropdown(
+                        cost_center = dashboard_dropdown(
                             ["CC-100 · Operaciones", "CC-240 · Mantenimiento", "CC-310 · Proyecto Norte"],
                             label="Centro de costo *",
                             info="Escribe para buscar o capturar uno nuevo.",
@@ -498,7 +496,7 @@ def request_form():
                             elem_classes=["form-required", "form-autocomplete"],
                         )
                         center_error = gr.HTML()
-                    priority = gr.Dropdown(
+                    priority = dashboard_dropdown(
                         ["Normal", "Alta", "Urgente"],
                         value="Normal",
                         label="Prioridad *",

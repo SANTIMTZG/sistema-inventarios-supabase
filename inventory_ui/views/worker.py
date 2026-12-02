@@ -2,6 +2,8 @@
 
 import gradio as gr
 
+from ..controls import dashboard_dropdown
+
 from ..components import frontend_confirmation, metrics, page_header
 from ..dashboards import worker_dashboard
 
@@ -32,13 +34,13 @@ def incidents_page():
     )
     with gr.Accordion("Registrar incidencia", open=False):
         with gr.Row():
-            gr.Dropdown(
+            dashboard_dropdown(
                 ["Diferencia de inventario", "Producto dañado", "Ubicación incorrecta"],
                 label="Tipo",
             )
-            gr.Dropdown(["Alta", "Media", "Baja"], label="Prioridad")
+            dashboard_dropdown(["Alta", "Media", "Baja"], label="Prioridad")
             gr.Textbox(label="Producto")
-            gr.Dropdown(["Central", "Norte", "Sur"], label="Almacén")
+            dashboard_dropdown(["Central", "Norte", "Sur"], label="Almacén")
         gr.Textbox(label="Descripción", lines=3)
         button = gr.Button("Enviar reporte", variant="primary")
         message = gr.Markdown()

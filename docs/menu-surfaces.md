@@ -5,8 +5,8 @@ componentes Gradio sin necesidad de clases por pantalla.
 
 ## Componentes cubiertos
 
-- Dropdown.
-- Dropdown con autocompletado.
+- Dropdown mediante `dashboard_dropdown()`.
+- Dropdown con autocompletado y listbox forzado.
 - Multiselect y sus chips.
 - Listas con `role="listbox"`.
 - Opciones con `role="option"`.
@@ -15,6 +15,12 @@ componentes Gradio sin necesidad de clases por pantalla.
 - Centro de notificaciones.
 - Menú de usuario.
 - Resultados de búsqueda global.
+- Calendario mediante `dashboard_date_picker()`.
+
+Los dropdowns regulares no usan el popup nativo: el wrapper activa
+`filterable=True` para que Gradio renderice una lista HTML estilable. Los
+formularios tampoco usan `gr.DateTime`; el calendario propio se compone con
+controles Gradio y tokens del dashboard.
 
 ## Disparador
 
@@ -56,3 +62,6 @@ un borde.
 
 Los paneles conservan un máximo de altura y scroll interno. En tablet y móvil,
 los triggers y opciones respetan el área táctil mínima global de 44 px.
+
+El calendario se limita al ancho del viewport, mantiene siete columnas, foco
+visible, navegación mensual y acciones de Borrar/Hoy.

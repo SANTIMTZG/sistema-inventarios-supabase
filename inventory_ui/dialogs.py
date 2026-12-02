@@ -5,6 +5,8 @@ from enum import StrEnum
 
 import gradio as gr
 
+from .controls import dashboard_dropdown
+
 from .components import frontend_confirmation
 from .design_system import IconName, icon, status_badge
 
@@ -214,7 +216,7 @@ def _dialog_body(key: str):
             <span>12 artículos · 72% preparada</span></div><strong>En preparación</strong></div>
             """
         )
-        gr.Dropdown(
+        dashboard_dropdown(
             ["Ya no se requiere", "Datos incorrectos", "Solicitud duplicada", "Otro"],
             label="Motivo",
         )
@@ -230,7 +232,7 @@ def _dialog_body(key: str):
             <span>Ambos movimientos quedarán vinculados en auditoría.</span></div>
             """
         )
-        gr.Dropdown(
+        dashboard_dropdown(
             ["Captura incorrecta", "Recepción duplicada", "Documento cancelado", "Otro"],
             label="Motivo de reversión",
         )
@@ -241,7 +243,7 @@ def _dialog_body(key: str):
             <span>Taladro modelo X2 · Prioridad alta</span></div></div>
             """
         )
-        gr.Dropdown(
+        dashboard_dropdown(
             ["Ajuste autorizado", "Error de ubicación", "Error de captura", "Sin diferencia"],
             label="Resultado",
         )

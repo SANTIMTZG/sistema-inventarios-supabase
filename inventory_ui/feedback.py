@@ -6,6 +6,8 @@ from html import escape
 
 import gradio as gr
 
+from .controls import dashboard_dropdown
+
 from .design_system import IconName, icon
 
 
@@ -231,7 +233,7 @@ def state_gallery():
         </section>
         """
     )
-    selector = gr.Dropdown(
+    selector = dashboard_dropdown(
         [spec.label for spec in STATE_SPECS.values()],
         value=STATE_SPECS[InterfaceState.LOADING].label,
         label="Estado a visualizar",

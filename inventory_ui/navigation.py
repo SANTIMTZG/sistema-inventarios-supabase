@@ -5,6 +5,8 @@ from html import escape
 
 import gradio as gr
 
+from .controls import dashboard_dropdown
+
 from .design_system import IconName, icon, status_badge
 
 
@@ -161,7 +163,7 @@ def toolbar(
     with gr.Row(elem_classes=["global-toolbar"]):
         breadcrumb_component = gr.HTML(breadcrumb(role, home))
         with gr.Row(elem_classes=["global-toolbar-actions"]):
-            quick_access = gr.Dropdown(
+            quick_access = dashboard_dropdown(
                 quick_choices,
                 label="Accesos rápidos",
                 elem_classes=["quick-access"],

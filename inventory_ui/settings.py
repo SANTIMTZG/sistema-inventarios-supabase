@@ -4,6 +4,8 @@ from html import escape
 
 import gradio as gr
 
+from .controls import dashboard_dropdown
+
 from .feedback import InterfaceState, inline_feedback, state_markup
 
 
@@ -180,7 +182,7 @@ def _permissions_tab(role: str):
             gr.HTML(
                 '<header><div><span>EDICIÓN RÁPIDA</span><h2>Permisos del módulo</h2></div></header>'
             )
-            gr.Dropdown(
+            dashboard_dropdown(
                 ["Inventario", "Movimientos", "Reportes", "Usuarios", "Configuración"],
                 value="Inventario",
                 label="Módulo",
@@ -237,11 +239,11 @@ def _inventory_rules_tab():
             )
             with gr.Accordion("Editar límites seleccionados", open=False):
                 with gr.Row():
-                    gr.Dropdown(
+                    dashboard_dropdown(
                         ["FER-2048 · Taladro modelo X2", "SEG-1140 · Guantes de carnaza"],
                         label="Producto *",
                     )
-                    gr.Dropdown(["Central", "Norte", "Sur"], label="Almacén *")
+                    dashboard_dropdown(["Central", "Norte", "Sur"], label="Almacén *")
                     gr.Number(label="Mínimo *", value=20, minimum=0)
                     gr.Number(label="Máximo *", value=80, minimum=1)
                 save_limits = gr.Button("Guardar límites", variant="primary")
@@ -270,7 +272,7 @@ def _inventory_rules_tab():
                 with gr.Row():
                     gr.Textbox(label="Nombre *", placeholder="Devolución a proveedor")
                     gr.Textbox(label="Código *", placeholder="DEV")
-                    gr.Dropdown(
+                    dashboard_dropdown(
                         ["Incrementa", "Reduce", "Neutro"],
                         label="Efecto en existencias",
                     )
@@ -288,7 +290,7 @@ def _inventory_rules_tab():
                     gr.HTML('<header><div><span>AUTORIZACIÓN</span><h2>Controles por monto</h2></div></header>')
                     gr.Number(label="Autorizar ajustes mayores a", value=10000, minimum=0)
                     gr.Number(label="Autorizar salidas mayores a unidades", value=500, minimum=1)
-                    gr.Dropdown(
+                    dashboard_dropdown(
                         ["Administrador", "Supervisor", "Responsable de almacén"],
                         value="Administrador",
                         label="Rol autorizador",
@@ -330,7 +332,7 @@ def _notifications_tab(role: str):
             gr.Checkbox(label="Dentro de la aplicación", value=True)
             gr.Checkbox(label="Correo electrónico", value=True)
             gr.Checkbox(label="Resumen diario", value=False)
-            gr.Dropdown(
+            dashboard_dropdown(
                 ["Inmediata", "Cada hora", "Resumen diario"],
                 value="Inmediata",
                 label="Frecuencia",

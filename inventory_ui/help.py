@@ -4,6 +4,8 @@ from html import escape
 
 import gradio as gr
 
+from .controls import dashboard_dropdown
+
 from .components import page_header
 from .design_system import IconName, StatusTone, icon, status_badge
 from .feedback import InterfaceState, inline_feedback
@@ -301,7 +303,7 @@ def _about_support_tab(role: str):
                 '<header><div><span>CONTACTO Y SOPORTE</span><h2>¿Cómo podemos ayudarte?</h2></div></header>'
             )
             with gr.Row():
-                topic = gr.Dropdown(
+                topic = dashboard_dropdown(
                     [
                         "Consulta general",
                         "Problema de acceso",
@@ -312,7 +314,7 @@ def _about_support_tab(role: str):
                     value="Consulta general",
                     label="Tema *",
                 )
-                priority = gr.Dropdown(
+                priority = dashboard_dropdown(
                     ["Normal", "Alta", "Urgente"],
                     value="Normal",
                     label="Prioridad",

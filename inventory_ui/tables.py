@@ -6,6 +6,8 @@ from typing import Any
 
 import gradio as gr
 
+from .controls import dashboard_dropdown
+
 from .data import PRODUCTS
 from .feedback import InterfaceState, inline_feedback, state_markup
 
@@ -218,12 +220,12 @@ def managed_inventory_table(role: str):
                 elem_classes=["table-search"],
                 scale=3,
             )
-            warehouse = gr.Dropdown(
+            warehouse = dashboard_dropdown(
                 ["Todos", "Central", "Norte", "Sur"],
                 value="Todos",
                 label="Almacén",
             )
-            status = gr.Dropdown(
+            status = dashboard_dropdown(
                 ["Todos", "Disponible", "Bajo", "Crítico"],
                 value="Todos",
                 label="Estado",
@@ -239,13 +241,13 @@ def managed_inventory_table(role: str):
             )
         active_filters = gr.HTML(_active_filter_markup("", "Todos", "Todos"))
         with gr.Row(elem_classes=["table-secondary-toolbar"]):
-            sort = gr.Dropdown(
+            sort = dashboard_dropdown(
                 list(SORT_OPTIONS),
                 value="SKU · A–Z",
                 label="Ordenar por",
                 elem_classes=["table-sort"],
             )
-            page_size = gr.Dropdown(
+            page_size = dashboard_dropdown(
                 [3, 5, 10],
                 value=3,
                 label="Filas por página",
@@ -309,7 +311,7 @@ def managed_inventory_table(role: str):
             _mobile_rows(PRODUCTS[:3]),
             elem_classes=["managed-mobile-host"],
         )
-        mobile_selector = gr.Dropdown(
+        mobile_selector = dashboard_dropdown(
             [
                 (f"{row[0]} · {row[1]}", str(row[0]))
                 for row in PRODUCTS[:3]
@@ -326,7 +328,7 @@ def managed_inventory_table(role: str):
             elem_classes=["table-state"],
         )
         with gr.Row(elem_classes=["record-action-row"]):
-            record_action = gr.Dropdown(
+            record_action = dashboard_dropdown(
                 ["Ver detalle", "Editar", "Duplicar", "Desactivar"],
                 label="Acciones del registro seleccionado",
                 visible=False,
