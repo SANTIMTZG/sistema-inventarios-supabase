@@ -56,6 +56,8 @@ confirmación.
 - Puede colapsarse a un rail de 58 px.
 - El rail conserva marca, identidad y control para expandir.
 - El estado colapsado es independiente para cada rol.
+- En ventanas de poca altura, solo la lista de opciones se desplaza; la marca,
+  la búsqueda y la cuenta permanecen visibles y completas.
 
 ## Accesos rápidos
 

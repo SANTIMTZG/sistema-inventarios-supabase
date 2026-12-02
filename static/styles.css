@@ -14,12 +14,16 @@ footer { display: none !important; }
 .sidebar {
   position: sticky !important;
   top: 0;
+  display: flex !important;
+  flex-direction: column !important;
   min-height: 100vh;
+  min-height: 100dvh;
   height: 100vh;
+  height: 100dvh;
   padding: 24px 17px 17px !important;
   background: rgba(255,255,255,.96);
   border-right: 1px solid var(--line);
-  overflow-y: auto;
+  overflow: hidden;
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 22px; }
 .brand-mark {
@@ -36,7 +40,16 @@ footer { display: none !important; }
   border: 1px solid var(--ds-color-border) !important; border-radius: 9px !important; font-size: var(--ds-font-size-lg) !important;
 }
 .nav-title { display: block; margin: 0 9px 7px; color: var(--ds-color-text-tertiary); font-size: var(--ds-font-size-sm); font-weight: 700; letter-spacing: .13em; }
-.side-navigation { flex: 1; padding: 0 !important; background: transparent !important; border: 0 !important; }
+.sidebar-nav-scroll {
+  flex: 1 1 auto !important; min-height: 0; margin-right: calc(var(--ds-space-1) * -1);
+  padding: 0 var(--ds-space-1) var(--ds-space-2) 0 !important; overflow-x: hidden; overflow-y: auto;
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  overscroll-behavior: contain; scrollbar-color: var(--ds-color-border) transparent; scrollbar-width: thin;
+}
+.sidebar-nav-scroll::-webkit-scrollbar { width: 5px; }
+.sidebar-nav-scroll::-webkit-scrollbar-track { background: transparent; }
+.sidebar-nav-scroll::-webkit-scrollbar-thumb { background: var(--ds-color-border); border-radius: var(--ds-radius-full); }
+.side-navigation { padding: 0 !important; background: transparent !important; border: 0 !important; }
 .side-navigation > div { gap: 3px !important; }
 .side-navigation label {
   position: relative;
@@ -50,7 +63,12 @@ footer { display: none !important; }
   width: 3px; background: var(--ds-color-action); border-radius: 0 var(--ds-radius-full) var(--ds-radius-full) 0;
 }
 .side-navigation input, .side-navigation label span:first-of-type { display: none !important; }
-.user-card { display: flex; align-items: center; gap: 9px; margin-top: 12px; padding: 9px; background: var(--ds-color-slate-50); border: 1px solid var(--line); border-radius: 11px; }
+.sidebar-account {
+  flex: 0 0 auto !important; padding: var(--ds-space-3) 0 0 !important;
+  background: var(--ds-color-bg-surface) !important; border: 0 !important;
+  border-top: var(--ds-border-width) solid var(--ds-color-border) !important; box-shadow: none !important;
+}
+.user-card { display: flex; align-items: center; gap: 9px; margin-top: 0; padding: 9px; background: var(--ds-color-slate-50); border: 1px solid var(--line); border-radius: 11px; }
 .avatar { display: grid; place-items: center; flex: 0 0 auto; width: 31px; height: 31px; color: var(--blue); background: var(--blue-soft); border-radius: 50%; font-size: var(--ds-font-size-sm); font-weight: 700; }
 .user-card > div:nth-child(2) { flex: 1; min-width: 0; }
 .user-card strong, .user-card span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

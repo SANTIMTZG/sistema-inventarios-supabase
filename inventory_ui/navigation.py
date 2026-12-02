@@ -130,20 +130,22 @@ def sidebar(role: str, name: str, initials: str, choices: list[str]) -> SidebarP
         elem_classes=["global-search"],
     )
     search_results = gr.HTML(visible=False, elem_classes=["search-results-host"])
-    gr.HTML('<span class="nav-title">MENÚ PRINCIPAL</span>')
-    navigation = gr.Radio(
-        choices,
-        value=choices[0],
-        show_label=False,
-        elem_classes=["side-navigation"],
-    )
-    gr.HTML(
-        f"""
-        <div class="user-card"><div class="avatar">{initials}</div>
-        <div><strong>{escape(name)}</strong><span>{role}</span></div><i></i></div>
-        """
-    )
-    logout = gr.Button("Cerrar sesión", elem_classes=["logout-button"])
+    with gr.Group(elem_classes=["sidebar-nav-scroll"]):
+        gr.HTML('<span class="nav-title">MENÚ PRINCIPAL</span>')
+        navigation = gr.Radio(
+            choices,
+            value=choices[0],
+            show_label=False,
+            elem_classes=["side-navigation"],
+        )
+    with gr.Group(elem_classes=["sidebar-account"]):
+        gr.HTML(
+            f"""
+            <div class="user-card"><div class="avatar">{initials}</div>
+            <div><strong>{escape(name)}</strong><span>{role}</span></div><i></i></div>
+            """
+        )
+        logout = gr.Button("Cerrar sesión", elem_classes=["logout-button"])
     search.input(global_search_results, inputs=[search], outputs=[search_results])
     return SidebarParts(navigation, logout, collapse, search, search_results)
 
