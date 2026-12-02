@@ -61,6 +61,8 @@ confirmación.
 - `Ayuda` y la referencia interna `Sistema UI` no ocupan espacio en el menú
   principal. `Configuración` permanece como la última opción, separada
   visualmente del flujo operativo.
+- Administrador utiliza filas compactas de 44 px porque contiene más accesos.
+  Trabajador y Cliente conservan el espaciado amplio de sus menús más cortos.
 
 ## Accesos rápidos
 

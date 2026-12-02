@@ -67,6 +67,17 @@ footer { display: none !important; }
   border-top: var(--ds-border-width) solid var(--ds-color-border) !important;
   border-radius: 0 0 var(--ds-radius-sm) var(--ds-radius-sm) !important;
 }
+.side-navigation--admin > div { gap: 0 !important; }
+.side-navigation--admin label {
+  height: var(--ds-control-height-md) !important; min-height: var(--ds-control-height-md) !important;
+  margin: 0 !important; padding: var(--ds-space-1) 10px !important;
+}
+.side-navigation--admin label:last-child {
+  height: calc(var(--ds-control-height-md) + var(--ds-space-2)) !important;
+  min-height: calc(var(--ds-control-height-md) + var(--ds-space-2)) !important;
+  margin-top: var(--ds-space-1) !important; padding-top: var(--ds-space-2) !important;
+}
+.side-navigation--admin label:has(input:checked)::before { top: var(--ds-space-2); bottom: var(--ds-space-2); }
 .side-navigation input, .side-navigation label span:first-of-type { display: none !important; }
 .sidebar-account {
   flex: 0 0 auto !important; padding: var(--ds-space-3) 0 0 !important;

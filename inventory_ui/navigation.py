@@ -122,6 +122,9 @@ def sidebar(role: str, name: str, initials: str, choices: list[str]) -> SidebarP
     primary_choices = [
         choice for choice in choices if choice not in SIDEBAR_UTILITY_PAGES
     ]
+    navigation_classes = ["side-navigation"]
+    if role == "Administrador":
+        navigation_classes.append("side-navigation--admin")
     with gr.Row(elem_classes=["sidebar-heading"]):
         gr.HTML(
             f"""
@@ -142,7 +145,7 @@ def sidebar(role: str, name: str, initials: str, choices: list[str]) -> SidebarP
             primary_choices,
             value=primary_choices[0],
             show_label=False,
-            elem_classes=["side-navigation"],
+            elem_classes=navigation_classes,
         )
     with gr.Group(elem_classes=["sidebar-account"]):
         gr.HTML(

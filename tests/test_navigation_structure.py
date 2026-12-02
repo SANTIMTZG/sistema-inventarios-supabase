@@ -24,6 +24,8 @@ class GlobalNavigationStructureTests(TestCase):
         self.assertIn('elem_classes=["sidebar-account"]', source)
         self.assertIn('SIDEBAR_UTILITY_PAGES = {"Ayuda", "Sistema UI"}', source)
         self.assertIn("choice not in SIDEBAR_UTILITY_PAGES", source)
+        self.assertIn('if role == "Administrador"', source)
+        self.assertIn('navigation_classes.append("side-navigation--admin")', source)
 
     def test_all_roles_receive_global_navigation(self):
         source = (ROOT / "inventory_ui" / "application.py").read_text(
