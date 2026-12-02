@@ -5,8 +5,8 @@
   --ds-color-slate-900: #17233a;
   --ds-color-slate-700: #526074;
   --ds-color-slate-600: #687386;
-  --ds-color-slate-500: #7b8699;
-  --ds-color-slate-400: #9aa4b2;
+  --ds-color-slate-500: #5f6b7d;
+  --ds-color-slate-400: #697586;
   --ds-color-slate-300: #d9dee6;
   --ds-color-slate-200: #e5e8ed;
   --ds-color-slate-100: #f5f6f8;
@@ -16,15 +16,15 @@
   --ds-color-blue-500: #4182ec;
   --ds-color-blue-200: #a9c4f6;
   --ds-color-blue-100: #edf3ff;
-  --ds-color-green-600: #1da66d;
+  --ds-color-green-600: #147a52;
   --ds-color-green-400: #71d9a8;
   --ds-color-green-100: #e9f8f1;
-  --ds-color-amber-600: #d89124;
+  --ds-color-amber-600: #8a5a0a;
   --ds-color-amber-100: #fff5df;
   --ds-color-red-600: #b64c58;
   --ds-color-red-200: #f1cfd3;
   --ds-color-red-100: #fff0f1;
-  --ds-color-violet-600: #725ed3;
+  --ds-color-violet-600: #614bc5;
   --ds-color-violet-100: #f1effd;
   --ds-color-amber-200: #ead7ad;
   --ds-color-on-dark: #dbe7ff;
@@ -53,21 +53,21 @@
   /* Typography */
   --ds-font-family-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   --ds-font-family-mono: "SFMono-Regular", Consolas, monospace;
-  --ds-font-size-xs: 7px;
-  --ds-font-size-sm: 8px;
-  --ds-font-size-md: 9px;
-  --ds-font-size-lg: 10px;
-  --ds-font-size-body-sm: 11px;
-  --ds-font-size-body: 12px;
-  --ds-font-size-heading-sm: 13px;
-  --ds-font-size-heading-md: 14px;
-  --ds-font-size-heading-lg: 16px;
-  --ds-font-size-title-xs: 17px;
-  --ds-font-size-title-sm: 18px;
-  --ds-font-size-title-md: 19px;
-  --ds-font-size-title-lg: 22px;
-  --ds-font-size-display-sm: 27px;
-  --ds-font-size-display-md: 39px;
+  --ds-font-size-xs: 12px;
+  --ds-font-size-sm: 13px;
+  --ds-font-size-md: 14px;
+  --ds-font-size-lg: 15px;
+  --ds-font-size-body-sm: 16px;
+  --ds-font-size-body: 17px;
+  --ds-font-size-heading-sm: 18px;
+  --ds-font-size-heading-md: 20px;
+  --ds-font-size-heading-lg: 22px;
+  --ds-font-size-title-xs: 24px;
+  --ds-font-size-title-sm: 26px;
+  --ds-font-size-title-md: 28px;
+  --ds-font-size-title-lg: 32px;
+  --ds-font-size-display-sm: 38px;
+  --ds-font-size-display-md: 48px;
   --ds-font-size-display-lg: 68px;
   --ds-font-weight-regular: 400;
   --ds-font-weight-medium: 500;
@@ -105,9 +105,9 @@
   --ds-shadow-action: 0 9px 20px rgb(46 107 220 / 0.24);
 
   /* Controls */
-  --ds-control-height-sm: 29px;
-  --ds-control-height-md: 37px;
-  --ds-control-height-lg: 42px;
+  --ds-control-height-sm: 36px;
+  --ds-control-height-md: 44px;
+  --ds-control-height-lg: 48px;
   --ds-focus-ring: 0 0 0 3px rgb(46 107 220 / 0.18);
   --ds-transition-fast: 140ms ease;
 

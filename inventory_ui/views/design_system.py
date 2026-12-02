@@ -2,6 +2,7 @@
 
 import gradio as gr
 
+from ..accessibility import accessibility_audit_panel
 from ..design_system import IconName, StatusTone, icon, status_badge
 from ..dialogs import dialog_gallery
 from ..feedback import state_gallery
@@ -92,5 +93,6 @@ def design_system_page():
                 </div>
                 """
             )
+    accessibility_audit_panel()
     state_gallery()
     dialog_gallery()

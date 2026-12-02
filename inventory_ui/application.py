@@ -79,6 +79,9 @@ def build_app() -> gr.Blocks:
         theme=gr.themes.Base(primary_hue="blue", neutral_hue="slate"),
     ) as app:
         with gr.Group(visible=True, elem_classes=["login-screen"]) as login_view:
+            gr.HTML(
+                '<a class="skip-link" href="#login-main">Saltar al formulario de acceso</a>'
+            )
             with gr.Row(elem_classes=["login-layout"]):
                 with gr.Column(scale=6, elem_classes=["login-visual"]):
                     gr.HTML(
@@ -91,6 +94,9 @@ def build_app() -> gr.Blocks:
                         """
                     )
                 with gr.Column(scale=4, elem_classes=["login-form"]):
+                    gr.HTML(
+                        '<span id="login-main" tabindex="-1" class="sr-only">Formulario de acceso</span>'
+                    )
                     gr.HTML(
                         """
                         <div class="login-heading"><div>A</div><span>ACCESO SEGURO</span>
@@ -115,6 +121,9 @@ def build_app() -> gr.Blocks:
                     )
 
         with gr.Group(visible=False, elem_classes=["app-view"]) as admin_view:
+            gr.HTML(
+                '<a class="skip-link" href="#admin-main">Saltar al contenido principal</a>'
+            )
             with gr.Row(elem_classes=["app-layout"]):
                 with gr.Column(
                     scale=1, min_width=230, elem_classes=["sidebar"]
@@ -130,6 +139,9 @@ def build_app() -> gr.Blocks:
                 ) as admin_rail:
                     admin_expand = collapsed_rail("LH")
                 with gr.Column(scale=5, elem_classes=["main-content"]):
+                    gr.HTML(
+                        '<span id="admin-main" tabindex="-1" class="sr-only">Contenido principal de administración</span>'
+                    )
                     admin_toolbar = toolbar(
                         "Administrador",
                         "Lucía Herrera",
@@ -196,6 +208,9 @@ def build_app() -> gr.Blocks:
                     admin_mobile = mobile_navigation(ADMIN_PAGES)
 
         with gr.Group(visible=False, elem_classes=["app-view"]) as worker_view:
+            gr.HTML(
+                '<a class="skip-link" href="#worker-main">Saltar al contenido principal</a>'
+            )
             with gr.Row(elem_classes=["app-layout"]):
                 with gr.Column(
                     scale=1, min_width=230, elem_classes=["sidebar"]
@@ -211,6 +226,9 @@ def build_app() -> gr.Blocks:
                 ) as worker_rail:
                     worker_expand = collapsed_rail("DS")
                 with gr.Column(scale=5, elem_classes=["main-content"]):
+                    gr.HTML(
+                        '<span id="worker-main" tabindex="-1" class="sr-only">Contenido principal de operación</span>'
+                    )
                     worker_toolbar = toolbar(
                         "Trabajador",
                         "Diego Santos",
@@ -265,6 +283,9 @@ def build_app() -> gr.Blocks:
                     worker_mobile = mobile_navigation(WORKER_PAGES)
 
         with gr.Group(visible=False, elem_classes=["app-view"]) as client_view:
+            gr.HTML(
+                '<a class="skip-link" href="#client-main">Saltar al contenido principal</a>'
+            )
             with gr.Row(elem_classes=["app-layout"]):
                 with gr.Column(
                     scale=1, min_width=230, elem_classes=["sidebar"]
@@ -280,6 +301,9 @@ def build_app() -> gr.Blocks:
                 ) as client_rail:
                     client_expand = collapsed_rail("SM")
                 with gr.Column(scale=5, elem_classes=["main-content"]):
+                    gr.HTML(
+                        '<span id="client-main" tabindex="-1" class="sr-only">Contenido principal del portal</span>'
+                    )
                     client_toolbar = toolbar(
                         "Cliente",
                         "Sofía Moreno",
