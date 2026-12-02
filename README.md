@@ -32,7 +32,8 @@ static/
 ├── tokens.css                 # Tokens semánticos del sistema de diseño
 └── styles.css                 # Componentes visuales y responsive
 docs/
-└── design-system.md           # Reglas de uso del sistema visual
+├── design-system.md           # Reglas de uso del sistema visual
+└── navigation.md              # Patrón de navegación global
 ```
 
 Los módulos de `inventory_ui` no realizan consultas a PostgreSQL. Esta
