@@ -47,6 +47,33 @@
   min-width: 32px; min-height: 26px; padding: 2px 6px; color: #9aa3b0; white-space: nowrap;
   background: white; border: 1px solid #e5e7eb; border-radius: 5px; font-size: 8px; line-height: 1;
 }
+.dashboard-select { position: relative; width: 100%; color: var(--ink); font-size: 9px; font-weight: 400; text-align: left; }
+.dashboard-select.open { z-index: 60; }
+.dashboard-select-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 38px;
+  padding: 0 10px; color: var(--ink); background: #f9fafb; border: 1px solid var(--line);
+  border-radius: 8px; font-size: 9px; text-align: left; transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.dashboard-select-trigger span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-select-trigger svg { flex: 0 0 auto; color: #8691a2; transform: rotate(90deg); transition: transform .15s ease; }
+.dashboard-select.open .dashboard-select-trigger { background: white; border-color: var(--blue); box-shadow: 0 0 0 3px rgb(46 107 220 / .12); }
+.dashboard-select.open .dashboard-select-trigger svg { transform: rotate(-90deg); }
+.dashboard-select-menu {
+  position: absolute; top: calc(100% + 5px); left: 0; z-index: 80; min-width: 100%; width: max-content;
+  max-width: min(320px, calc(100vw - 32px)); max-height: 220px; padding: 5px; overflow-y: auto;
+  background: white; border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 14px 38px rgb(25 35 55 / .16); animation: form-in .14s ease-out;
+  scrollbar-width: none;
+}
+.dashboard-select-menu::-webkit-scrollbar { display: none; }
+.dashboard-select-menu > button {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 34px;
+  padding: 0 10px; color: #596579; white-space: nowrap; background: transparent; border: 0;
+  border-radius: 7px; font-size: 9px; text-align: left;
+}
+.dashboard-select-menu > button:hover, .dashboard-select-menu > button:focus-visible { color: var(--blue); background: var(--blue-soft); outline: none; }
+.dashboard-select-menu > button.selected { color: var(--blue); background: var(--blue-soft); font-weight: 700; }
+.dashboard-select-menu > button i { width: 6px; height: 6px; background: var(--blue); border-radius: 50%; box-shadow: 0 0 0 3px #e8f0ff; }
 .nav-title { margin: 21px 10px 8px; color: #9aa4b3; font-size: 8px; font-weight: 700; letter-spacing: .13em; }
 .sidebar nav {
   display: grid; flex: 1 1 auto; min-height: 0; align-content: start; gap: 3px;
@@ -69,7 +96,9 @@
 .profile strong, .profile small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile strong { font-size: 10px; }
 .profile small { color: var(--muted); font-size: 8px; margin-top: 2px; }
-.profile select { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.profile > .dashboard-select { position: absolute; inset: 0; width: auto; }
+.profile .dashboard-select-trigger { height: 100%; opacity: 0; }
+.profile .dashboard-select-menu { top: auto; right: 0; bottom: calc(100% + 6px); left: auto; min-width: 180px; }
 .profile::after { content: "⌄"; color: #8b96a7; font-size: 12px; }
 .logout-button { width: 100%; margin-top: 5px; padding: 7px; color: #929bab; background: transparent; border: 0; font-size: 8px; }
 
@@ -227,19 +256,21 @@ main { min-width: 0; padding: 27px 31px 40px; }
 @keyframes form-in { from { opacity: 0; transform: translateY(-6px); } }
 .quick-form > div { display: grid; grid-template-columns: 1fr 2fr 1fr 1fr; gap: 12px; }
 .quick-form label { display: block; color: #667286; font-size: 8px; font-weight: 600; }
-.quick-form input, .quick-form select, .quick-form textarea, .table-tools input, .table-tools select {
+.quick-form input, .quick-form textarea, .table-tools input {
   width: 100%; height: 38px; margin-top: 6px; padding: 0 10px; color: var(--ink); background: #f9fafb; border: 1px solid var(--line); border-radius: 8px; outline: none; font-size: 9px;
 }
+.quick-form label > .dashboard-select { margin-top: 6px; }
 .quick-form textarea { height: 65px; padding-top: 10px; resize: vertical; }
 .quick-form footer { display: flex; justify-content: flex-end; gap: 7px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eff1f4; }
 .quick-form footer button { min-height: 32px; padding: 0 12px; color: #667286; background: white; border: 1px solid var(--line); border-radius: 8px; font-size: 8px; }
 .quick-form footer button:last-child { color: white; background: var(--blue); border-color: var(--blue); }
 .movement-form > label { margin-top: 12px; }
-.table-card { padding: 0; overflow: hidden; }
-.table-tools { display: flex; gap: 9px; padding: 14px 16px; border-bottom: 1px solid #edf0f3; }
+.table-card { padding: 0; overflow: visible; }
+.table-tools { position: relative; z-index: 2; display: flex; gap: 9px; padding: 14px 16px; border-bottom: 1px solid #edf0f3; }
 .table-tools > label { display: flex; align-items: center; gap: 7px; min-width: 240px; flex: 1; height: 37px; padding: 0 10px; color: #98a2b1; background: #f8f9fa; border: 1px solid var(--line); border-radius: 8px; }
 .table-tools > label input { height: auto; margin: 0; padding: 0; background: transparent; border: 0; }
-.table-tools > select, .table-tools > .date-input { width: 155px; height: 37px; margin: 0; }
+.table-tools > .dashboard-select, .table-tools > .date-input { width: 155px; height: 37px; margin: 0; }
+.table-tools > .dashboard-select .dashboard-select-trigger { height: 37px; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th { padding: 11px 15px; color: #939dab; background: #fafbfc; font-size: 7px; font-weight: 700; letter-spacing: .08em; text-align: left; white-space: nowrap; }
@@ -308,9 +339,10 @@ td strong { color: var(--ink); }
 .request-form header > span { padding: 5px 8px; color: var(--amber); background: var(--amber-soft); border-radius: 10px; font-size: 7px; }
 .request-fields { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: end; margin-top: 14px; }
 .request-fields label, .request-line label, .request-notes { color: #667286; font-size: 8px; font-weight: 600; }
-.request-fields input, .request-fields select, .request-line input, .request-notes textarea, .profile-form input, .settings-form select {
+.request-fields input, .request-line input, .request-notes textarea, .profile-form input {
   display: block; width: 100%; height: 38px; margin-top: 6px; padding: 0 10px; color: var(--ink); background: #f9fafb; border: 1px solid var(--line); border-radius: 8px; outline: none; font-size: 9px;
 }
+.request-fields label > .dashboard-select, .settings-form > label > .dashboard-select { margin-top: 6px; }
 .request-fields > button { height: 38px; padding: 0 12px; color: var(--blue); background: var(--blue-soft); border: 0; border-radius: 8px; font-size: 8px; font-weight: 600; }
 .request-line { display: flex; align-items: center; gap: 10px; margin: 14px 0; padding: 11px; background: #f8f9fb; border-radius: 10px; }
 .request-line > div { flex: 1; }
@@ -436,7 +468,9 @@ td strong { color: var(--ink); }
 .transaction-console > div span { color: #8998b1; }
 .report-controls { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 10px; align-items: end; padding: 14px; }
 .report-controls label, .procedure-panel label { color: #667286; font-size: 8px; font-weight: 600; }
-.report-controls select, .procedure-panel select, .procedure-panel input { display: block; width: 100%; height: 36px; margin-top: 5px; padding: 0 9px; color: var(--ink); background: #f8f9fb; border: 1px solid var(--line); border-radius: 8px; font-size: 8px; outline: none; }
+.report-controls .dashboard-select, .procedure-panel .dashboard-select { margin-top: 5px; }
+.report-controls .dashboard-select-trigger, .procedure-panel .dashboard-select-trigger, .procedure-panel input { display: flex; width: 100%; height: 36px; margin-top: 0; padding: 0 9px; color: var(--ink); background: #f8f9fb; border: 1px solid var(--line); border-radius: 8px; font-size: 8px; outline: none; }
+.procedure-panel input { display: block; margin-top: 5px; }
 .report-controls button, .procedure-panel > button { height: 36px; padding: 0 12px; color: white; background: var(--blue); border: 0; border-radius: 8px; font-size: 8px; font-weight: 600; }
 .report-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .report-summary article span, .report-summary article strong, .report-summary article small { display: block; }
@@ -499,7 +533,7 @@ td strong { color: var(--ink); }
   .module-heading > button { white-space: nowrap; }
   .table-tools { flex-wrap: wrap; }
   .table-tools > label { flex-basis: 100%; min-width: 0; }
-  .table-tools > select, .table-tools > .date-input { width: calc(50% - 5px); }
+  .table-tools > .dashboard-select, .table-tools > .date-input { width: calc(50% - 5px); }
   .quick-form > div, .catalog-grid { grid-template-columns: 1fr; }
   .permission-strip { grid-template-columns: repeat(2, 1fr); }
   .audit-layout { grid-template-columns: 1fr; }
