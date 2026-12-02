@@ -134,6 +134,11 @@ representan con etiquetas, no solo con color de celda.
 
 - `form-card--compact`: filtros y edición rápida.
 - `form-card--comfortable`: altas y operaciones de varios campos.
+- `form-required`: campo obligatorio con indicador visible.
+- `form-disabled`: valor administrado por el sistema y no editable.
+- `form-autocomplete`: selector con filtrado o valor personalizado.
+- `form-validation`: mensaje de error situado debajo del campo.
+- `form-counter`: contador asociado a texto de longitud limitada.
 
 Orden recomendado:
 
@@ -145,6 +150,12 @@ Orden recomendado:
 
 La acción primaria se coloca al final. Cancelar o volver utiliza variante
 secundaria.
+
+Los procesos con productos múltiples usan tres pasos: datos generales,
+partidas y revisión. Deben permitir guardar borrador en cualquier etapa,
+agregar o retirar partidas y mostrar un resumen completo antes de confirmar.
+La referencia funcional está en los formularios de movimientos y solicitudes
+definidos en `inventory_ui/forms.py`.
 
 ## Responsive
 

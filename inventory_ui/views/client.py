@@ -3,7 +3,8 @@
 import gradio as gr
 
 from ..components import frontend_confirmation, metrics, page_header
-from ..data import PRODUCTS, REQUESTS
+from ..data import REQUESTS
+from ..forms import request_form
 
 def client_overview():
     page_header(
@@ -54,17 +55,7 @@ def requests_page():
         "Crea solicitudes de material y consulta su avance.",
         "Nueva solicitud",
     )
-    with gr.Accordion("Crear solicitud", open=False):
-        with gr.Row():
-            product = gr.Dropdown(
-                [f"{row[0]} · {row[1]}" for row in PRODUCTS], label="Producto"
-            )
-            quantity = gr.Number(label="Cantidad", minimum=1)
-            warehouse = gr.Dropdown(["Central", "Norte", "Sur"], label="Almacén")
-        gr.Textbox(label="Notas para el almacén", lines=3)
-        button = gr.Button("Enviar solicitud", variant="primary")
-        message = gr.Markdown()
-        button.click(lambda: frontend_confirmation("Solicitud"), outputs=[message])
+    request_form()
     gr.Dataframe(
         value=REQUESTS,
         headers=["Folio", "Fecha", "Artículos", "Almacén", "Estado", "Avance"],

@@ -189,36 +189,15 @@ def inventory_page(role: str):
 
 
 def movement_page(kind: str = "Todos"):
+    from .forms import movement_form
+
     page_header(
         "OPERACIÓN DE INVENTARIO",
         kind if kind != "Todos" else "Movimientos",
         "Registra operaciones y consulta su historial transaccional.",
         "Registrar movimiento",
     )
-    with gr.Accordion("Capturar movimiento", open=False):
-        with gr.Row():
-            movement_kind = gr.Dropdown(
-                ["ENTRADA", "SALIDA", "AJUSTE", "TRANSFERENCIA"],
-                value="ENTRADA" if kind == "Todos" else kind.upper(),
-                label="Tipo",
-            )
-            folio = gr.Textbox(label="Folio", placeholder="OC-10930")
-            product = gr.Dropdown(
-                [f"{row[0]} · {row[1]}" for row in PRODUCTS], label="Producto"
-            )
-        with gr.Row():
-            origin = gr.Dropdown(["Central", "Norte", "Sur"], label="Origen")
-            destination = gr.Dropdown(
-                ["Central", "Norte", "Sur"], label="Destino"
-            )
-            quantity = gr.Number(label="Cantidad", minimum=1)
-        notes = gr.Textbox(label="Notas", lines=2)
-        confirm = gr.Button("Confirmar movimiento", variant="primary")
-        movement_message = gr.Markdown()
-        confirm.click(
-            lambda: frontend_confirmation("Movimiento"),
-            outputs=[movement_message],
-        )
+    movement_form(kind)
     gr.Dataframe(
         value=MOVEMENTS,
         headers=[
