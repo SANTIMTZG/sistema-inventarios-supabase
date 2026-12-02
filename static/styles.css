@@ -62,6 +62,11 @@ footer { display: none !important; }
   content: ""; position: absolute; top: 9px; bottom: 9px; left: 0;
   width: 3px; background: var(--ds-color-action); border-radius: 0 var(--ds-radius-full) var(--ds-radius-full) 0;
 }
+.side-navigation label:last-child {
+  margin-top: var(--ds-space-2); padding-top: calc(var(--ds-space-2) + 8px) !important;
+  border-top: var(--ds-border-width) solid var(--ds-color-border) !important;
+  border-radius: 0 0 var(--ds-radius-sm) var(--ds-radius-sm) !important;
+}
 .side-navigation input, .side-navigation label span:first-of-type { display: none !important; }
 .sidebar-account {
   flex: 0 0 auto !important; padding: var(--ds-space-3) 0 0 !important;

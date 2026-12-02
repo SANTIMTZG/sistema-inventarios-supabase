@@ -10,6 +10,9 @@ from .controls import dashboard_dropdown
 from .design_system import IconName, icon, status_badge
 
 
+SIDEBAR_UTILITY_PAGES = {"Ayuda", "Sistema UI"}
+
+
 @dataclass
 class SidebarParts:
     navigation: gr.Radio
@@ -116,6 +119,9 @@ def quick_access_page(value: str, role: str) -> str | None:
 
 
 def sidebar(role: str, name: str, initials: str, choices: list[str]) -> SidebarParts:
+    primary_choices = [
+        choice for choice in choices if choice not in SIDEBAR_UTILITY_PAGES
+    ]
     with gr.Row(elem_classes=["sidebar-heading"]):
         gr.HTML(
             f"""
@@ -133,8 +139,8 @@ def sidebar(role: str, name: str, initials: str, choices: list[str]) -> SidebarP
     with gr.Group(elem_classes=["sidebar-nav-scroll"]):
         gr.HTML('<span class="nav-title">MENÚ PRINCIPAL</span>')
         navigation = gr.Radio(
-            choices,
-            value=choices[0],
+            primary_choices,
+            value=primary_choices[0],
             show_label=False,
             elem_classes=["side-navigation"],
         )

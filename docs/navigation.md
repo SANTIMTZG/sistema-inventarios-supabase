@@ -58,6 +58,9 @@ confirmación.
 - El estado colapsado es independiente para cada rol.
 - En ventanas de poca altura, solo la lista de opciones se desplaza; la marca,
   la búsqueda y la cuenta permanecen visibles y completas.
+- `Ayuda` y la referencia interna `Sistema UI` no ocupan espacio en el menú
+  principal. `Configuración` permanece como la última opción, separada
+  visualmente del flujo operativo.
 
 ## Accesos rápidos
 
