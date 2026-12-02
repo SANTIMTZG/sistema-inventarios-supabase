@@ -31,3 +31,23 @@ CLIENT_PAGES = [
     "Mi perfil",
     "Configuración",
 ]
+
+ADMIN_DETAIL_ROUTES = [
+    "Detalle producto",
+    "Editar producto",
+    "Detalle movimiento",
+    "Detalle usuario",
+]
+WORKER_DETAIL_ROUTES = [
+    "Detalle producto",
+    "Detalle movimiento",
+    "Detalle incidencia",
+]
+CLIENT_DETAIL_ROUTES = [
+    "Detalle producto",
+    "Detalle solicitud",
+]
+
+ADMIN_ROUTES = [*ADMIN_PAGES, *ADMIN_DETAIL_ROUTES]
+WORKER_ROUTES = [*WORKER_PAGES, *WORKER_DETAIL_ROUTES]
+CLIENT_ROUTES = [*CLIENT_PAGES, *CLIENT_DETAIL_ROUTES]

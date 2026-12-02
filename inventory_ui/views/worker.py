@@ -64,3 +64,7 @@ def incidents_page():
         interactive=False,
         elem_classes=["data-table"],
     )
+    return gr.Button(
+        "Ver detalle de la incidencia seleccionada",
+        elem_classes=["detail-trigger"],
+    )

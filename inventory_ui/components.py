@@ -156,6 +156,10 @@ def inventory_page(role: str):
         interactive=False,
         elem_classes=["data-table"],
     )
+    detail = gr.Button(
+        "Ver ficha del producto seleccionado",
+        elem_classes=["detail-trigger"],
+    )
     for component in (search, warehouse, status):
         component.change(
             filter_products,
@@ -181,6 +185,7 @@ def inventory_page(role: str):
                 lambda: frontend_confirmation("Producto"),
                 outputs=[product_message],
             )
+    return detail
 
 
 def movement_page(kind: str = "Todos"):
@@ -227,6 +232,10 @@ def movement_page(kind: str = "Todos"):
         ],
         interactive=False,
         elem_classes=["data-table"],
+    )
+    return gr.Button(
+        "Ver detalle del movimiento seleccionado",
+        elem_classes=["detail-trigger"],
     )
 
 

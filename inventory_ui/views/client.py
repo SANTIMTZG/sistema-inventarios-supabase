@@ -71,6 +71,10 @@ def requests_page():
         interactive=False,
         elem_classes=["data-table"],
     )
+    return gr.Button(
+        "Ver detalle de la solicitud seleccionada",
+        elem_classes=["detail-trigger"],
+    )
 
 
 def profile_page():

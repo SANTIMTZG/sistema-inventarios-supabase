@@ -6,7 +6,14 @@ import gradio as gr
 
 from .auth import login, logout
 from .components import inventory_page, movement_page, page_visibility, settings_page
-from .config import ADMIN_PAGES, CLIENT_PAGES, WORKER_PAGES
+from .config import (
+    ADMIN_PAGES,
+    ADMIN_ROUTES,
+    CLIENT_PAGES,
+    CLIENT_ROUTES,
+    WORKER_PAGES,
+    WORKER_ROUTES,
+)
 from .navigation import (
     breadcrumb,
     collapse_sidebar,
@@ -21,6 +28,14 @@ from .navigation import (
 from .views.admin import admin_overview, audit_page, catalogs_page, reports_page, transactions_page, users_page
 from .views.client import client_overview, profile_page, requests_page
 from .views.design_system import design_system_page
+from .views.details import (
+    incident_detail_page,
+    movement_detail_page,
+    product_detail_page,
+    product_edit_page,
+    request_detail_page,
+    user_detail_page,
+)
 from .views.worker import incidents_page, worker_overview
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -41,6 +56,17 @@ def navigation_updates(selected: str | None, role: str, pages: list[str]):
         gr.update(value=page),
         *page_visibility(page, pages),
         breadcrumb(role, page),
+    )
+
+
+def deep_navigation_updates(
+    route: str, parent: str, role: str, routes: list[str]
+):
+    return (
+        gr.update(value=parent),
+        gr.update(value=parent),
+        *page_visibility(route, routes),
+        breadcrumb(role, route),
     )
 
 
@@ -119,10 +145,10 @@ def build_app() -> gr.Blocks:
                         admin_overview()
                     admin_groups.append(page)
                     with gr.Group(visible=False) as page:
-                        inventory_page("Administrador")
+                        admin_product_open = inventory_page("Administrador")
                     admin_groups.append(page)
                     with gr.Group(visible=False) as page:
-                        movement_page()
+                        admin_movement_open = movement_page()
                     admin_groups.append(page)
                     with gr.Group(visible=False) as page:
                         catalogs_page()
@@ -134,7 +160,7 @@ def build_app() -> gr.Blocks:
                         reports_page()
                     admin_groups.append(page)
                     with gr.Group(visible=False) as page:
-                        users_page()
+                        admin_user_open = users_page()
                     admin_groups.append(page)
                     with gr.Group(visible=False) as page:
                         audit_page()
@@ -144,6 +170,22 @@ def build_app() -> gr.Blocks:
                     admin_groups.append(page)
                     with gr.Group(visible=False) as page:
                         settings_page("Administrador")
+                    admin_groups.append(page)
+                    with gr.Group(visible=False) as page:
+                        admin_product_actions = product_detail_page(
+                            "Administrador"
+                        )
+                    admin_groups.append(page)
+                    with gr.Group(visible=False) as page:
+                        admin_product_edit_actions = product_edit_page()
+                    admin_groups.append(page)
+                    with gr.Group(visible=False) as page:
+                        admin_movement_actions = movement_detail_page(
+                            "Administrador"
+                        )
+                    admin_groups.append(page)
+                    with gr.Group(visible=False) as page:
+                        admin_user_actions = user_detail_page()
                     admin_groups.append(page)
                     admin_mobile = mobile_navigation(ADMIN_PAGES)
 
@@ -180,22 +222,35 @@ def build_app() -> gr.Blocks:
                         worker_overview()
                     worker_groups.append(page)
                     with gr.Group(visible=False) as page:
-                        movement_page("Entrada")
+                        worker_entry_open = movement_page("Entrada")
                     worker_groups.append(page)
                     with gr.Group(visible=False) as page:
-                        movement_page("Salida")
+                        worker_exit_open = movement_page("Salida")
                     worker_groups.append(page)
                     with gr.Group(visible=False) as page:
-                        movement_page("Transferencia")
+                        worker_transfer_open = movement_page("Transferencia")
                     worker_groups.append(page)
                     with gr.Group(visible=False) as page:
-                        inventory_page("Trabajador")
+                        worker_product_open = inventory_page("Trabajador")
                     worker_groups.append(page)
                     with gr.Group(visible=False) as page:
-                        incidents_page()
+                        worker_incident_open = incidents_page()
                     worker_groups.append(page)
                     with gr.Group(visible=False) as page:
                         settings_page("Trabajador")
+                    worker_groups.append(page)
+                    with gr.Group(visible=False) as page:
+                        worker_product_actions = product_detail_page(
+                            "Trabajador"
+                        )
+                    worker_groups.append(page)
+                    with gr.Group(visible=False) as page:
+                        worker_movement_actions = movement_detail_page(
+                            "Trabajador"
+                        )
+                    worker_groups.append(page)
+                    with gr.Group(visible=False) as page:
+                        worker_incident_actions = incident_detail_page()
                     worker_groups.append(page)
                     worker_mobile = mobile_navigation(WORKER_PAGES)
 
@@ -232,19 +287,25 @@ def build_app() -> gr.Blocks:
                         client_overview()
                     client_groups.append(page)
                     with gr.Group(visible=False) as page:
-                        inventory_page("Cliente")
+                        client_product_open = inventory_page("Cliente")
                     client_groups.append(page)
                     with gr.Group(visible=False) as page:
-                        requests_page()
+                        client_request_open = requests_page()
                     client_groups.append(page)
                     with gr.Group(visible=False) as page:
-                        requests_page()
+                        client_history_open = requests_page()
                     client_groups.append(page)
                     with gr.Group(visible=False) as page:
                         profile_page()
                     client_groups.append(page)
                     with gr.Group(visible=False) as page:
                         settings_page("Cliente")
+                    client_groups.append(page)
+                    with gr.Group(visible=False) as page:
+                        client_product_actions = product_detail_page("Cliente")
+                    client_groups.append(page)
+                    with gr.Group(visible=False) as page:
+                        client_request_actions = request_detail_page()
                     client_groups.append(page)
                     client_mobile = mobile_navigation(CLIENT_PAGES)
 
@@ -262,7 +323,7 @@ def build_app() -> gr.Blocks:
 
         admin_side.navigation.input(
             lambda selected: (
-                *page_visibility(selected, ADMIN_PAGES),
+                *page_visibility(selected, ADMIN_ROUTES),
                 breadcrumb("Administrador", selected),
                 gr.update(value=selected),
             ),
@@ -275,7 +336,7 @@ def build_app() -> gr.Blocks:
         )
         admin_mobile.input(
             lambda selected: (
-                *page_visibility(selected, ADMIN_PAGES),
+                *page_visibility(selected, ADMIN_ROUTES),
                 breadcrumb("Administrador", selected),
                 gr.update(value=selected),
             ),
@@ -288,7 +349,7 @@ def build_app() -> gr.Blocks:
         )
         worker_side.navigation.input(
             lambda selected: (
-                *page_visibility(selected, WORKER_PAGES),
+                *page_visibility(selected, WORKER_ROUTES),
                 breadcrumb("Trabajador", selected),
                 gr.update(value=selected),
             ),
@@ -301,7 +362,7 @@ def build_app() -> gr.Blocks:
         )
         worker_mobile.input(
             lambda selected: (
-                *page_visibility(selected, WORKER_PAGES),
+                *page_visibility(selected, WORKER_ROUTES),
                 breadcrumb("Trabajador", selected),
                 gr.update(value=selected),
             ),
@@ -314,7 +375,7 @@ def build_app() -> gr.Blocks:
         )
         client_side.navigation.input(
             lambda selected: (
-                *page_visibility(selected, CLIENT_PAGES),
+                *page_visibility(selected, CLIENT_ROUTES),
                 breadcrumb("Cliente", selected),
                 gr.update(value=selected),
             ),
@@ -327,7 +388,7 @@ def build_app() -> gr.Blocks:
         )
         client_mobile.input(
             lambda selected: (
-                *page_visibility(selected, CLIENT_PAGES),
+                *page_visibility(selected, CLIENT_ROUTES),
                 breadcrumb("Cliente", selected),
                 gr.update(value=selected),
             ),
@@ -339,7 +400,157 @@ def build_app() -> gr.Blocks:
             ],
         )
 
-        for role, toolbar_parts, side_parts, mobile, groups, pages in (
+        admin_detail_outputs = [
+            admin_side.navigation,
+            admin_mobile,
+            *admin_groups,
+            admin_toolbar.breadcrumb,
+        ]
+        admin_product_open.click(
+            lambda: deep_navigation_updates(
+                "Detalle producto", "Inventario", "Administrador", ADMIN_ROUTES
+            ),
+            outputs=admin_detail_outputs,
+        )
+        admin_product_actions.back.click(
+            lambda: navigation_updates(
+                "Inventario", "Administrador", ADMIN_ROUTES
+            ),
+            outputs=admin_detail_outputs,
+        )
+        admin_product_actions.primary.click(
+            lambda: deep_navigation_updates(
+                "Editar producto", "Inventario", "Administrador", ADMIN_ROUTES
+            ),
+            outputs=admin_detail_outputs,
+        )
+        admin_product_edit_actions.back.click(
+            lambda: deep_navigation_updates(
+                "Detalle producto", "Inventario", "Administrador", ADMIN_ROUTES
+            ),
+            outputs=admin_detail_outputs,
+        )
+        admin_movement_open.click(
+            lambda: deep_navigation_updates(
+                "Detalle movimiento",
+                "Movimientos",
+                "Administrador",
+                ADMIN_ROUTES,
+            ),
+            outputs=admin_detail_outputs,
+        )
+        admin_movement_actions.back.click(
+            lambda: navigation_updates(
+                "Movimientos", "Administrador", ADMIN_ROUTES
+            ),
+            outputs=admin_detail_outputs,
+        )
+        admin_user_open.click(
+            lambda: deep_navigation_updates(
+                "Detalle usuario", "Usuarios", "Administrador", ADMIN_ROUTES
+            ),
+            outputs=admin_detail_outputs,
+        )
+        admin_user_actions.back.click(
+            lambda: navigation_updates(
+                "Usuarios", "Administrador", ADMIN_ROUTES
+            ),
+            outputs=admin_detail_outputs,
+        )
+
+        worker_detail_outputs = [
+            worker_side.navigation,
+            worker_mobile,
+            *worker_groups,
+            worker_toolbar.breadcrumb,
+        ]
+        worker_movement_parent = gr.State("Entradas")
+        worker_product_open.click(
+            lambda: deep_navigation_updates(
+                "Detalle producto", "Existencias", "Trabajador", WORKER_ROUTES
+            ),
+            outputs=worker_detail_outputs,
+        )
+        worker_product_actions.back.click(
+            lambda: navigation_updates(
+                "Existencias", "Trabajador", WORKER_ROUTES
+            ),
+            outputs=worker_detail_outputs,
+        )
+        for movement_trigger, parent in (
+            (worker_entry_open, "Entradas"),
+            (worker_exit_open, "Salidas"),
+            (worker_transfer_open, "Transferencias"),
+        ):
+            movement_trigger.click(
+                lambda current_parent=parent: (
+                    *deep_navigation_updates(
+                        "Detalle movimiento",
+                        current_parent,
+                        "Trabajador",
+                        WORKER_ROUTES,
+                    ),
+                    current_parent,
+                ),
+                outputs=[*worker_detail_outputs, worker_movement_parent],
+            )
+        worker_movement_actions.back.click(
+            lambda parent: navigation_updates(
+                parent, "Trabajador", WORKER_ROUTES
+            ),
+            inputs=[worker_movement_parent],
+            outputs=worker_detail_outputs,
+        )
+        worker_incident_open.click(
+            lambda: deep_navigation_updates(
+                "Detalle incidencia",
+                "Incidencias",
+                "Trabajador",
+                WORKER_ROUTES,
+            ),
+            outputs=worker_detail_outputs,
+        )
+        worker_incident_actions.back.click(
+            lambda: navigation_updates(
+                "Incidencias", "Trabajador", WORKER_ROUTES
+            ),
+            outputs=worker_detail_outputs,
+        )
+
+        client_detail_outputs = [
+            client_side.navigation,
+            client_mobile,
+            *client_groups,
+            client_toolbar.breadcrumb,
+        ]
+        client_product_open.click(
+            lambda: deep_navigation_updates(
+                "Detalle producto", "Productos", "Cliente", CLIENT_ROUTES
+            ),
+            outputs=client_detail_outputs,
+        )
+        client_product_actions.back.click(
+            lambda: navigation_updates("Productos", "Cliente", CLIENT_ROUTES),
+            outputs=client_detail_outputs,
+        )
+        for request_trigger in (client_request_open, client_history_open):
+            request_trigger.click(
+                lambda: deep_navigation_updates(
+                    "Detalle solicitud",
+                    "Solicitudes",
+                    "Cliente",
+                    CLIENT_ROUTES,
+                ),
+                outputs=client_detail_outputs,
+            )
+        client_request_actions.back.click(
+            lambda: navigation_updates(
+                "Solicitudes", "Cliente", CLIENT_ROUTES
+            ),
+            outputs=client_detail_outputs,
+        )
+
+        for role, toolbar_parts, side_parts, mobile, groups, pages, routes in (
             (
                 "Administrador",
                 admin_toolbar,
@@ -347,6 +558,7 @@ def build_app() -> gr.Blocks:
                 admin_mobile,
                 admin_groups,
                 ADMIN_PAGES,
+                ADMIN_ROUTES,
             ),
             (
                 "Trabajador",
@@ -355,6 +567,7 @@ def build_app() -> gr.Blocks:
                 worker_mobile,
                 worker_groups,
                 WORKER_PAGES,
+                WORKER_ROUTES,
             ),
             (
                 "Cliente",
@@ -363,13 +576,14 @@ def build_app() -> gr.Blocks:
                 client_mobile,
                 client_groups,
                 CLIENT_PAGES,
+                CLIENT_ROUTES,
             ),
         ):
             toolbar_parts.quick_access.change(
-                lambda value, current_role=role, current_pages=pages: navigation_updates(
+                lambda value, current_role=role, current_routes=routes: navigation_updates(
                     quick_access_page(value, current_role),
                     current_role,
-                    current_pages,
+                    current_routes,
                 ),
                 inputs=[toolbar_parts.quick_access],
                 outputs=[
@@ -380,8 +594,8 @@ def build_app() -> gr.Blocks:
                 ],
             )
             toolbar_parts.user_settings.click(
-                lambda current_role=role, current_pages=pages: navigation_updates(
-                    "Configuración", current_role, current_pages
+                lambda current_role=role, current_routes=routes: navigation_updates(
+                    "Configuración", current_role, current_routes
                 ),
                 outputs=[
                     side_parts.navigation,

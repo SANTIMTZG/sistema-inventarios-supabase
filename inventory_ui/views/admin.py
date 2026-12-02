@@ -225,6 +225,10 @@ def users_page():
         interactive=False,
         elem_classes=["data-table"],
     )
+    detail = gr.Button(
+        "Ver perfil del usuario seleccionado",
+        elem_classes=["detail-trigger"],
+    )
     with gr.Accordion("Crear usuario", open=False):
         with gr.Row():
             gr.Textbox(label="Nombre completo")
@@ -234,6 +238,7 @@ def users_page():
         button = gr.Button("Crear usuario", variant="primary")
         message = gr.Markdown()
         button.click(lambda: frontend_confirmation("Usuario"), outputs=[message])
+    return detail
 
 
 def audit_page():
