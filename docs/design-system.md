@@ -89,6 +89,24 @@ Estados obligatorios:
 - Disabled: opacidad reducida y cursor bloqueado.
 - Loading: indicador visual y acción deshabilitada.
 
+## Menús desplegables
+
+Dropdowns, multiselects, comboboxes y accordions comparten el lenguaje del
+dashboard:
+
+- Superficie blanca y borde semántico.
+- Radio MD o LG.
+- Sombra MD para el panel flotante.
+- Acción sutil en hover y selección.
+- Check textual en la opción seleccionada.
+- Foco mediante `--ds-focus-ring`.
+- Chips azules para selecciones múltiples.
+- Opciones de al menos 44 px de alto.
+
+Los paneles de opciones, incluso cuando Gradio los monta fuera del contenedor
+principal, deben conservar estos estilos. No se aceptan menús con apariencia
+genérica del navegador salvo las limitaciones de un `select` nativo.
+
 ## Etiquetas de estado
 
 Usar `status_badge()` con uno de estos tonos:
