@@ -51,11 +51,9 @@
 .sidebar nav {
   display: grid; flex: 1 1 auto; min-height: 0; align-content: start; gap: 3px;
   padding-right: 3px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
-  scrollbar-color: var(--line) transparent; scrollbar-width: thin;
+  scrollbar-width: none;
 }
-.sidebar nav::-webkit-scrollbar { width: 4px; }
-.sidebar nav::-webkit-scrollbar-track { background: transparent; }
-.sidebar nav::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+.sidebar nav::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .sidebar nav button, .settings {
   display: flex; align-items: center; gap: 11px; width: 100%; min-height: 39px; padding: 0 11px;
   color: #687386; background: transparent; border: 0; border-radius: 10px; font-size: 11px; text-align: left;
