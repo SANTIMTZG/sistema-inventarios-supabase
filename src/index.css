@@ -66,14 +66,14 @@
   scrollbar-width: none;
 }
 .dashboard-select-menu::-webkit-scrollbar { display: none; }
-.dashboard-select-menu > button {
+.dashboard-select .dashboard-select-menu > button {
   display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 34px;
   padding: 0 10px; color: #596579; white-space: nowrap; background: transparent; border: 0;
   border-radius: 7px; font-size: 9px; text-align: left;
 }
-.dashboard-select-menu > button:hover, .dashboard-select-menu > button:focus-visible { color: var(--blue); background: var(--blue-soft); outline: none; }
-.dashboard-select-menu > button.selected { color: var(--blue); background: var(--blue-soft); font-weight: 700; }
-.dashboard-select-menu > button i { width: 6px; height: 6px; background: var(--blue); border-radius: 50%; box-shadow: 0 0 0 3px #e8f0ff; }
+.dashboard-select .dashboard-select-menu > button:hover, .dashboard-select .dashboard-select-menu > button:focus-visible { color: var(--blue); background: var(--blue-soft); outline: none; }
+.dashboard-select .dashboard-select-menu > button.selected { color: var(--blue); background: var(--blue-soft); font-weight: 700; }
+.dashboard-select .dashboard-select-menu > button i { width: 6px; height: 6px; background: var(--blue); border-radius: 50%; box-shadow: 0 0 0 3px #e8f0ff; }
 .nav-title { margin: 21px 10px 8px; color: #9aa4b3; font-size: 8px; font-weight: 700; letter-spacing: .13em; }
 .sidebar nav {
   display: grid; flex: 1 1 auto; min-height: 0; align-content: start; gap: 3px;
@@ -471,7 +471,7 @@ td strong { color: var(--ink); }
 .report-controls .dashboard-select, .procedure-panel .dashboard-select { margin-top: 5px; }
 .report-controls .dashboard-select-trigger, .procedure-panel .dashboard-select-trigger, .procedure-panel input { display: flex; width: 100%; height: 36px; margin-top: 0; padding: 0 9px; color: var(--ink); background: #f8f9fb; border: 1px solid var(--line); border-radius: 8px; font-size: 8px; outline: none; }
 .procedure-panel input { display: block; margin-top: 5px; }
-.report-controls button, .procedure-panel > button { height: 36px; padding: 0 12px; color: white; background: var(--blue); border: 0; border-radius: 8px; font-size: 8px; font-weight: 600; }
+.report-controls > button, .procedure-panel > button { height: 36px; padding: 0 12px; color: white; background: var(--blue); border: 0; border-radius: 8px; font-size: 8px; font-weight: 600; }
 .report-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .report-summary article span, .report-summary article strong, .report-summary article small { display: block; }
 .report-summary article span { color: var(--muted); font-size: 8px; }
