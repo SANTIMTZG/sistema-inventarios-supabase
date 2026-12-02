@@ -22,7 +22,7 @@ inventory_ui/
 ├── auth.py                    # Login y cierre de sesión demostrativos
 ├── components.py              # Componentes y páginas compartidas
 ├── config.py                  # Menús disponibles por rol
-├── data.py                    # Datos demostrativos del frontend
+├── data.py                    # Fixtures visuales que aún no son operativos
 ├── feedback.py                # Estados vacío, carga, error y acceso denegado
 └── views/
     ├── admin.py               # Vistas del administrador
@@ -36,9 +36,9 @@ docs/
 └── navigation.md              # Patrón de navegación global
 ```
 
-Los módulos de `inventory_ui` no realizan consultas a PostgreSQL. Esta
-separación permite conectar posteriormente repositorios y servicios sin
-mezclar la presentación con la persistencia.
+La autenticación, la tabla administrada de inventario y el alta de productos
+consumen PostgreSQL mediante `database.py` e `inventory_service.py`. Las
+consultas usan parámetros y la capa visual no recibe credenciales.
 
 El administrador dispone además de la pantalla **Sistema UI**, que funciona
 como catálogo visual de colores, tipografía, espaciado, estados, iconos,
@@ -57,8 +57,7 @@ controles y superficies.
 2. Crea la base de datos y aplica el esquema y los datos iniciales:
 
    ```bash
-   psql "$DATABASE_URL" -f database/schema.sql
-   psql "$DATABASE_URL" -f database/seed.sql
+   python scripts/setup_database.py
    ```
 3. Copia `.env.example` a `.env` y configura `DATABASE_URL`.
 4. Ejecuta:
@@ -67,8 +66,8 @@ controles y superficies.
    python app.py
    ```
 
-Sin `DATABASE_URL`, la aplicación habilita los tres usuarios de demostración
-mostrados en la pantalla de acceso.
+Sin `DATABASE_URL`, la aplicación muestra un error de conexión y no sustituye
+PostgreSQL con datos en memoria.
 
 ## Seguridad y transacciones
 

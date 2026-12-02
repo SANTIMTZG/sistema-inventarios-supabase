@@ -180,6 +180,35 @@ def create_product(
             return product_id
 
 
+def create_product_by_category_name(
+    actor_id: int,
+    sku: str,
+    name: str,
+    category_name: str,
+    unit: str,
+    unit_cost: Any,
+    minimum_stock: Any,
+) -> int:
+    with transaction() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT id FROM category WHERE name = %s AND active = TRUE",
+                ((category_name or "").strip(),),
+            )
+            row = cursor.fetchone()
+    if not row:
+        raise ValidationError("Selecciona una categoría válida.")
+    return create_product(
+        actor_id,
+        sku,
+        name,
+        row[0],
+        unit,
+        unit_cost,
+        minimum_stock,
+    )
+
+
 def update_product(
     actor_id: int,
     product_id: int,
@@ -317,6 +346,83 @@ def register_movement(
                 (actor_id, movement_id, normalized_folio, normalized_kind),
             )
             return movement_id
+
+
+def transfer_inventory(
+    actor_id: int,
+    folio: str,
+    source_warehouse_id: int,
+    target_warehouse_id: int,
+    product_id: int,
+    quantity: Any,
+) -> None:
+    """Transaction process 1: atomically move stock between warehouses."""
+    normalized_quantity = _decimal(
+        quantity, "La cantidad", allow_zero=False
+    )
+    with transaction("SERIALIZABLE") as connection:
+        with connection.cursor() as cursor:
+            _require_role(cursor, actor_id, ("Administrador", "Trabajador"))
+            cursor.execute(
+                "CALL sp_transfer_inventory(%s, %s, %s, %s, %s, %s)",
+                (
+                    actor_id,
+                    folio.strip().upper(),
+                    source_warehouse_id,
+                    target_warehouse_id,
+                    product_id,
+                    normalized_quantity,
+                ),
+            )
+            cursor.execute(
+                """
+                INSERT INTO audit_log (user_id, action, entity, details)
+                VALUES (%s, 'TRANSFERIR', 'inventory_balance',
+                        jsonb_build_object(
+                            'folio', %s, 'origen', %s, 'destino', %s,
+                            'producto', %s, 'cantidad', %s))
+                """,
+                (
+                    actor_id,
+                    folio.strip().upper(),
+                    source_warehouse_id,
+                    target_warehouse_id,
+                    product_id,
+                    normalized_quantity,
+                ),
+            )
+
+
+def approve_material_request(
+    actor_id: int,
+    request_id: int,
+) -> None:
+    """Transaction process 2: lock, validate and approve one request."""
+    with transaction("REPEATABLE READ") as connection:
+        with connection.cursor() as cursor:
+            _require_role(cursor, actor_id, ("Administrador", "Trabajador"))
+            cursor.execute(
+                "SELECT status FROM material_request WHERE id = %s FOR UPDATE",
+                (request_id,),
+            )
+            row = cursor.fetchone()
+            if not row:
+                raise ValidationError("La solicitud no existe.")
+            if row[0] != "ENVIADA":
+                raise ValidationError(
+                    "Solo pueden aprobarse solicitudes enviadas."
+                )
+            cursor.execute(
+                "CALL sp_approve_request(%s, %s)",
+                (request_id, actor_id),
+            )
+            cursor.execute(
+                """
+                INSERT INTO audit_log (user_id, action, entity, entity_id)
+                VALUES (%s, 'APROBAR', 'material_request', %s)
+                """,
+                (actor_id, request_id),
+            )
 
 
 def dashboard_indicators() -> dict[str, Any]:

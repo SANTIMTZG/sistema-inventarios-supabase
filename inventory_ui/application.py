@@ -78,6 +78,7 @@ def build_app() -> gr.Blocks:
         css=CSS,
         theme=gr.themes.Base(primary_hue="blue", neutral_hue="slate"),
     ) as app:
+        current_user_id = gr.State(None)
         with gr.Group(visible=True, elem_classes=["login-screen"]) as login_view:
             gr.HTML(
                 '<a class="skip-link" href="#login-main">Saltar al formulario de acceso</a>'
@@ -160,7 +161,9 @@ def build_app() -> gr.Blocks:
                         admin_overview()
                     admin_groups.append(page)
                     with gr.Group(visible=False) as page:
-                        admin_product_open = inventory_page("Administrador")
+                        admin_product_open = inventory_page(
+                            "Administrador", current_user_id
+                        )
                     admin_groups.append(page)
                     with gr.Group(visible=False) as page:
                         admin_movement_open = movement_page()
@@ -355,6 +358,7 @@ def build_app() -> gr.Blocks:
             worker_view,
             client_view,
             login_error,
+            current_user_id,
         ]
         login_button.click(login, inputs=[email, password], outputs=login_outputs)
         password.submit(login, inputs=[email, password], outputs=login_outputs)

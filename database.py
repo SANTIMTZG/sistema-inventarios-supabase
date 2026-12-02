@@ -5,18 +5,49 @@ from contextlib import contextmanager
 from typing import Any, Iterator
 
 
+class DatabaseUnavailable(RuntimeError):
+    """Raised when PostgreSQL cannot be reached or is not configured."""
+
+
+ISOLATION_LEVELS = {
+    "READ COMMITTED",
+    "REPEATABLE READ",
+    "SERIALIZABLE",
+}
+
+
+def database_configured() -> bool:
+    return bool(os.getenv("DATABASE_URL"))
+
+
 @contextmanager
-def transaction() -> Iterator[Any]:
+def transaction(isolation_level: str = "READ COMMITTED") -> Iterator[Any]:
     """Open a PostgreSQL transaction and always close its connection."""
     database_url = os.getenv("DATABASE_URL")
     if not database_url:
-        raise RuntimeError("DATABASE_URL no está configurada.")
+        raise DatabaseUnavailable("DATABASE_URL no está configurada.")
+    normalized_isolation = isolation_level.strip().upper()
+    if normalized_isolation not in ISOLATION_LEVELS:
+        raise ValueError("Nivel de aislamiento no permitido.")
 
-    import psycopg
+    try:
+        import psycopg
+    except ImportError as error:
+        raise DatabaseUnavailable(
+            "psycopg no está instalado. Ejecuta pip install -r requirements.txt."
+        ) from error
 
-    connection = psycopg.connect(database_url)
+    try:
+        connection = psycopg.connect(database_url, connect_timeout=10)
+    except Exception as error:
+        raise DatabaseUnavailable(
+            "No fue posible conectar con PostgreSQL de Supabase."
+        ) from error
     try:
         with connection.transaction():
+            connection.execute(
+                f"SET TRANSACTION ISOLATION LEVEL {normalized_isolation}"
+            )
             yield connection
     except Exception:
         connection.rollback()
@@ -25,11 +56,28 @@ def transaction() -> Iterator[Any]:
         connection.close()
 
 
+def health_check() -> dict[str, Any]:
+    """Return a small, non-sensitive database readiness summary."""
+    with transaction() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT current_database(), current_user,
+                       (SELECT COUNT(*) FROM information_schema.tables
+                        WHERE table_schema = 'public' AND table_type = 'BASE TABLE')
+                """
+            )
+            database_name, database_user, table_count = cursor.fetchone()
+    return {
+        "database": database_name,
+        "user": database_user,
+        "tables": table_count,
+        "status": "connected",
+    }
+
+
 def authenticate_user(email: str, password: str) -> dict[str, str] | None:
     """Authenticate using a parameterized query when PostgreSQL is configured."""
-    if not os.getenv("DATABASE_URL"):
-        return None
-
     with transaction() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
@@ -45,5 +93,10 @@ def authenticate_user(email: str, password: str) -> dict[str, str] | None:
                 (email, password),
             )
             row = cursor.fetchone()
+            if row:
+                cursor.execute(
+                    "UPDATE app_user SET last_login_at = NOW() WHERE id = %s",
+                    (row[0],),
+                )
 
     return {"id": str(row[0]), "name": row[1], "role": row[2]} if row else None

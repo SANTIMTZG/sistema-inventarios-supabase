@@ -2,6 +2,13 @@
 
 import gradio as gr
 
+from database import DatabaseUnavailable
+from inventory_service import (
+    AuthorizationError,
+    ValidationError,
+    create_product_by_category_name,
+)
+
 from .controls import dashboard_dropdown
 
 from .data import MOVEMENTS, PRODUCTS
@@ -14,8 +21,64 @@ def page_visibility(selected: str, names: list[str]):
 def frontend_confirmation(label: str) -> str:
     return inline_feedback(
         InterfaceState.SUCCESS,
-        f"{label} guardado en la maqueta frontend.",
-        "La persistencia se conectará en la etapa de backend.",
+        f"{label} validado correctamente.",
+        "La operación está lista para persistirse según los permisos del usuario.",
+    )
+
+
+def persist_product(
+    actor_id: int | None,
+    sku: str,
+    name: str,
+    category: str,
+    unit: str,
+    cost: float | None,
+    minimum: float | None,
+) -> str:
+    if not actor_id:
+        return inline_feedback(
+            InterfaceState.ACCESS_DENIED,
+            "La sesión no contiene un usuario válido.",
+            "Vuelve a iniciar sesión antes de guardar.",
+        )
+    try:
+        product_id = create_product_by_category_name(
+            int(actor_id),
+            sku,
+            name,
+            category,
+            unit,
+            cost or 0,
+            minimum or 0,
+        )
+    except ValidationError as error:
+        return inline_feedback(
+            InterfaceState.VALIDATION_ERROR,
+            "No fue posible guardar el producto.",
+            str(error),
+        )
+    except AuthorizationError as error:
+        return inline_feedback(
+            InterfaceState.ACCESS_DENIED,
+            "Operación no autorizada.",
+            str(error),
+        )
+    except DatabaseUnavailable as error:
+        return inline_feedback(
+            InterfaceState.CONNECTION_ERROR,
+            "No fue posible conectar con PostgreSQL.",
+            str(error),
+        )
+    except Exception:
+        return inline_feedback(
+            InterfaceState.GENERAL_ERROR,
+            "La transacción fue revertida.",
+            "Revisa que el SKU no esté duplicado e intenta nuevamente.",
+        )
+    return inline_feedback(
+        InterfaceState.SUCCESS,
+        "Producto guardado correctamente.",
+        f"Registro #{product_id} creado y auditado en PostgreSQL.",
     )
 
 
@@ -135,7 +198,7 @@ def sidebar(role: str, name: str, initials: str, choices: list[str]):
     return navigation, logout_button
 
 
-def inventory_page(role: str):
+def inventory_page(role: str, actor_id: gr.State | None = None):
     from .tables import managed_inventory_table
 
     title = "Inventario" if role == "Administrador" else "Consulta de existencias"
@@ -163,10 +226,20 @@ def inventory_page(role: str):
                 minimum = gr.Number(label="Stock mínimo", minimum=0)
             save = gr.Button("Guardar producto", variant="primary")
             product_message = gr.Markdown()
-            save.click(
-                lambda: frontend_confirmation("Producto"),
-                outputs=[product_message],
-            )
+            if actor_id is not None:
+                save.click(
+                    persist_product,
+                    inputs=[
+                        actor_id,
+                        sku,
+                        name,
+                        category,
+                        unit,
+                        cost,
+                        minimum,
+                    ],
+                    outputs=[product_message],
+                )
     return detail
 
 

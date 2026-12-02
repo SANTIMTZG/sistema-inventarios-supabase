@@ -6,9 +6,11 @@ from typing import Any
 
 import gradio as gr
 
+from database import DatabaseUnavailable
+from inventory_service import list_products
+
 from .controls import dashboard_dropdown
 
-from .data import PRODUCTS
 from .feedback import InterfaceState, inline_feedback, state_markup
 
 
@@ -71,17 +73,27 @@ def _inventory_rows(
     status: str,
     sort: str,
 ) -> list[list[Any]]:
-    normalized = (query or "").strip().lower()
-    rows = [
-        list(row)
-        for row in PRODUCTS
-        if (
-            not normalized
-            or normalized in " ".join(map(str, row[:3])).lower()
-        )
-        and (warehouse == "Todos" or row[3] == warehouse)
-        and (status == "Todos" or row[6] == status)
-    ]
+    try:
+        database_rows = list_products(search=query or "")
+    except DatabaseUnavailable:
+        return []
+    rows = []
+    for row in database_rows:
+        row_status = "Crítico" if row[8] == "Agotado" else row[8]
+        projected = [
+            row[1],
+            row[2],
+            row[3],
+            row[4],
+            row[5],
+            f"${row[7]:,.2f}",
+            row_status,
+        ]
+        if warehouse != "Todos" and projected[3] != warehouse:
+            continue
+        if status != "Todos" and projected[6] != status:
+            continue
+        rows.append(projected)
     index, reverse = SORT_OPTIONS.get(sort, SORT_OPTIONS["SKU · A–Z"])
     return sorted(rows, key=lambda row: row[index], reverse=reverse)
 
@@ -207,10 +219,12 @@ def table_action_feedback(action: str | None, selected: list[str] | None):
 
 
 def managed_inventory_table(role: str):
+    initial_rows = _inventory_rows("", "Todos", "Todos", "SKU · A–Z")[:3]
+    has_initial_rows = bool(initial_rows)
     selected_state = gr.State([])
     page_state = gr.State(1)
-    current_rows_state = gr.State(PRODUCTS[:3])
-    has_rows_state = gr.State(True)
+    current_rows_state = gr.State(initial_rows)
+    has_rows_state = gr.State(has_initial_rows)
 
     with gr.Column(elem_classes=["managed-table"]):
         with gr.Row(elem_classes=["table-primary-toolbar"]):
@@ -287,7 +301,7 @@ def managed_inventory_table(role: str):
                 bulk_export = gr.Button("Exportar selección")
                 clear_selection = gr.Button("Limpiar selección")
         comfortable_table = gr.Dataframe(
-            value=PRODUCTS[:3],
+            value=initial_rows,
             headers=PRODUCT_HEADERS,
             interactive=False,
             elem_classes=[
@@ -297,7 +311,7 @@ def managed_inventory_table(role: str):
             ],
         )
         compact_table = gr.Dataframe(
-            value=PRODUCTS[:3],
+            value=initial_rows,
             headers=PRODUCT_HEADERS,
             interactive=False,
             visible=False,
@@ -308,13 +322,13 @@ def managed_inventory_table(role: str):
             ],
         )
         mobile_rows = gr.HTML(
-            _mobile_rows(PRODUCTS[:3]),
+            _mobile_rows(initial_rows),
             elem_classes=["managed-mobile-host"],
         )
         mobile_selector = dashboard_dropdown(
             [
                 (f"{row[0]} · {row[1]}", str(row[0]))
-                for row in PRODUCTS[:3]
+                for row in initial_rows
             ],
             label="Seleccionar registro",
             elem_classes=["mobile-row-selector"],
@@ -324,7 +338,7 @@ def managed_inventory_table(role: str):
                 InterfaceState.NO_RESULTS,
                 context="Inventario · filtros activos",
             ),
-            visible=False,
+            visible=not has_initial_rows,
             elem_classes=["table-state"],
         )
         with gr.Row(elem_classes=["record-action-row"]):
@@ -342,7 +356,8 @@ def managed_inventory_table(role: str):
         with gr.Row(elem_classes=["table-pagination"]):
             previous = gr.Button("Anterior", interactive=False)
             page_label = gr.HTML(
-                '<span class="page-counter">Mostrando <b>1–3</b> de <b>6</b> · Página 1 de 2</span>'
+                f'<span class="page-counter">Mostrando <b>{len(initial_rows)}</b> '
+                f'de <b>{len(initial_rows)}</b> · Página 1 de 1</span>'
             )
             next_page = gr.Button("Siguiente")
         action_message = gr.HTML(elem_classes=["table-action-message"])
