@@ -381,6 +381,73 @@ td strong { color: var(--ink); }
 .order-percentage strong, .order-percentage span { display: block; transform: rotate(-18deg); }
 .order-percentage strong { font-size: 19px; }
 .order-percentage span { color: var(--muted); font-size: 7px; }
+.catalog-tabs { display: flex; gap: 6px; padding: 5px; background: white; border: 1px solid var(--line); border-radius: 11px; }
+.catalog-tabs button { display: flex; align-items: center; gap: 7px; padding: 8px 12px; color: #6d788a; background: transparent; border: 0; border-radius: 8px; font-size: 8px; }
+.catalog-tabs button.active { color: var(--blue); background: var(--blue-soft); font-weight: 700; }
+.catalog-tabs button span { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; background: rgb(255 255 255 / .8); border-radius: 6px; font-size: 7px; }
+.catalog-mini { display: grid; place-items: center; width: 29px; height: 29px; color: var(--blue); background: var(--blue-soft); border-radius: 8px; font-size: 7px; font-weight: 700; }
+.catalog-mini.c-1 { color: var(--green); background: var(--green-soft); }
+.catalog-mini.c-2 { color: var(--amber); background: var(--amber-soft); }
+.catalog-mini.c-3 { color: var(--violet); background: #f1effd; }
+.row-actions { display: flex; gap: 5px; }
+.row-actions button { padding: 5px 7px; color: #667286; background: #f4f6f8; border: 0; border-radius: 6px; font-size: 7px; }
+.row-actions button:last-child { color: #a45a63; background: #fff2f3; }
+.transaction-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.transaction-metrics article { position: relative; padding: 15px 15px 14px 28px; background: white; border: 1px solid var(--line); border-radius: 13px; }
+.transaction-metrics i { position: absolute; top: 18px; left: 13px; width: 7px; height: 7px; background: var(--green); border-radius: 50%; box-shadow: 0 0 0 4px var(--green-soft); }
+.transaction-metrics i.amber { background: var(--amber); box-shadow: 0 0 0 4px var(--amber-soft); }
+.transaction-metrics i.red { background: #d45461; box-shadow: 0 0 0 4px #fff0f1; }
+.transaction-metrics i.blue { background: var(--blue); box-shadow: 0 0 0 4px var(--blue-soft); }
+.transaction-metrics span, .transaction-metrics strong, .transaction-metrics small { display: block; }
+.transaction-metrics span { color: var(--muted); font-size: 8px; }
+.transaction-metrics strong { margin: 5px 0 3px; font-size: 17px; }
+.transaction-metrics small { color: #99a3b1; font-size: 7px; }
+.transaction-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, .75fr); gap: 14px; align-items: start; }
+.transaction-list > article { display: grid; grid-template-columns: 9px minmax(140px, 1fr) 80px 65px auto; align-items: center; gap: 10px; min-height: 62px; border-top: 1px solid #eff1f4; cursor: pointer; }
+.transaction-pulse { width: 7px; height: 7px; background: var(--green); border-radius: 50%; box-shadow: 0 0 0 4px var(--green-soft); }
+.transaction-pulse.p-1, .transaction-pulse.p-2 { background: var(--amber); box-shadow: 0 0 0 4px var(--amber-soft); }
+.transaction-list article strong, .transaction-list article small { display: block; }
+.transaction-list article strong { font-size: 9px; }
+.transaction-list article small { margin-top: 3px; color: var(--muted); font-size: 7px; }
+.transaction-list article > div:nth-child(3) b { font-size: 8px; }
+.transaction-list article > em { color: var(--amber); font-size: 7px; font-style: normal; }
+.transaction-actions { display: flex; gap: 4px; }
+.transaction-actions button { padding: 5px 7px; color: #a45a63; background: #fff2f3; border: 0; border-radius: 6px; font-size: 7px; }
+.transaction-actions button:last-child { color: #167952; background: var(--green-soft); }
+.empty-state { display: grid; place-content: center; min-height: 190px; text-align: center; }
+.empty-state strong { font-size: 11px; }
+.empty-state span { margin-top: 5px; color: var(--muted); font-size: 8px; }
+.transaction-console { color: #dbe7ff; background: #17233a; border-color: #17233a; }
+.transaction-console header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid rgb(255 255 255 / .1); }
+.transaction-console header span { font-size: 7px; font-weight: 700; letter-spacing: .12em; }
+.transaction-console header i { color: #71d9a8; font-size: 7px; font-style: normal; }
+.transaction-console pre { min-height: 105px; margin: 13px 0; color: #a9c4f6; font-family: monospace; font-size: 8px; line-height: 1.6; white-space: pre-wrap; }
+.transaction-console > div { display: flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid rgb(255 255 255 / .08); font-size: 7px; }
+.transaction-console > div span { color: #8998b1; }
+.report-controls { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 10px; align-items: end; padding: 14px; }
+.report-controls label, .procedure-panel label { color: #667286; font-size: 8px; font-weight: 600; }
+.report-controls select, .procedure-panel select, .procedure-panel input { display: block; width: 100%; height: 36px; margin-top: 5px; padding: 0 9px; color: var(--ink); background: #f8f9fb; border: 1px solid var(--line); border-radius: 8px; font-size: 8px; outline: none; }
+.report-controls button, .procedure-panel > button { height: 36px; padding: 0 12px; color: white; background: var(--blue); border: 0; border-radius: 8px; font-size: 8px; font-weight: 600; }
+.report-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.report-summary article span, .report-summary article strong, .report-summary article small { display: block; }
+.report-summary article span { color: var(--muted); font-size: 8px; }
+.report-summary article strong { margin: 5px 0 4px; font-size: 18px; }
+.report-summary article small { color: var(--green); font-size: 7px; }
+.report-workspace { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(250px, .7fr); gap: 14px; }
+.vertical-chart { display: flex; align-items: end; justify-content: space-around; height: 210px; padding: 20px 25px 0; border-bottom: 1px solid #e8ebef; background: repeating-linear-gradient(to bottom, transparent 0, transparent 51px, #eff1f4 52px); }
+.vertical-chart > div { display: grid; grid-template-rows: 20px 150px 22px; align-items: end; width: 65px; text-align: center; }
+.vertical-chart span { color: var(--blue); font-size: 8px; font-weight: 700; }
+.vertical-chart i { position: relative; display: block; width: 30px; height: 100%; margin: 0 auto; background: var(--blue-soft); border-radius: 6px 6px 0 0; overflow: hidden; }
+.vertical-chart em { position: absolute; right: 0; bottom: 0; left: 0; background: linear-gradient(#4b82e7, var(--blue)); border-radius: 6px 6px 0 0; }
+.vertical-chart b { padding-top: 7px; font-size: 8px; }
+.procedure-panel header { margin-bottom: 13px; }
+.procedure-panel header p { margin: 0 0 3px; color: #9aa4b2; font-size: 7px; font-weight: 700; letter-spacing: .12em; }
+.procedure-panel header h2 { margin: 0; font-size: 13px; }
+.procedure-panel label { display: block; margin-top: 10px; }
+.procedure-panel > button { width: 100%; margin-top: 13px; }
+.procedure-result { display: flex; align-items: center; gap: 7px; margin-top: 10px; padding: 9px; color: #167952; background: var(--green-soft); border-radius: 8px; font-size: 7px; }
+.procedure-result i { width: 7px; height: 7px; background: var(--green); border-radius: 50%; }
+.procedure-panel > small { display: block; margin-top: 11px; color: #929cab; font-size: 7px; line-height: 1.5; }
 
 @media (min-width: 1450px) {
   main { padding-inline: 42px; }
@@ -434,4 +501,10 @@ td strong { color: var(--ink); }
   .client-order { padding: 20px; }
   .order-percentage { width: 80px; height: 80px; flex: 0 0 auto; }
   .order-timeline { gap: 14px; flex-wrap: wrap; }
+  .catalog-tabs { overflow-x: auto; }
+  .transaction-metrics, .report-summary { grid-template-columns: repeat(2, 1fr); }
+  .transaction-layout, .report-workspace { grid-template-columns: 1fr; }
+  .transaction-list > article { grid-template-columns: 9px 1fr auto; padding: 9px 0; }
+  .transaction-list article > div:nth-child(3), .transaction-list article > em { display: none; }
+  .report-controls { grid-template-columns: 1fr; }
 }
