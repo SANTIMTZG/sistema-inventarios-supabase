@@ -3,13 +3,18 @@
 import gradio as gr
 
 from .data import MOVEMENTS, PRODUCTS
+from .feedback import InterfaceState, inline_feedback, state_markup
 
 def page_visibility(selected: str, names: list[str]):
     return tuple(gr.update(visible=selected == name) for name in names)
 
 
 def frontend_confirmation(label: str) -> str:
-    return f"**{label} guardado en la maqueta frontend.** La persistencia se conectará en la etapa de backend."
+    return inline_feedback(
+        InterfaceState.SUCCESS,
+        f"{label} guardado en la maqueta frontend.",
+        "La persistencia se conectará en la etapa de backend.",
+    )
 
 
 def filter_products(query: str, warehouse: str, status: str):
@@ -22,6 +27,14 @@ def filter_products(query: str, warehouse: str, status: str):
         and (status == "Todos" or row[6] == status)
     ]
     return rows
+
+
+def filter_products_with_state(query: str, warehouse: str, status: str):
+    rows = filter_products(query, warehouse, status)
+    return (
+        gr.update(value=rows, visible=bool(rows)),
+        gr.update(visible=not rows),
+    )
 
 
 def brand() -> str:
@@ -156,15 +169,23 @@ def inventory_page(role: str):
         interactive=False,
         elem_classes=["data-table"],
     )
+    no_results = gr.HTML(
+        state_markup(
+            InterfaceState.NO_RESULTS,
+            context="Inventario · filtros actuales",
+        ),
+        visible=False,
+        elem_classes=["table-state"],
+    )
     detail = gr.Button(
         "Ver ficha del producto seleccionado",
         elem_classes=["detail-trigger"],
     )
     for component in (search, warehouse, status):
         component.change(
-            filter_products,
+            filter_products_with_state,
             inputs=[search, warehouse, status],
-            outputs=[table],
+            outputs=[table, no_results],
         )
     if role == "Administrador":
         with gr.Accordion("Registrar nuevo producto", open=False):

@@ -4,6 +4,7 @@ import gradio as gr
 
 from ..design_system import IconName, StatusTone, icon, status_badge
 from ..dialogs import dialog_gallery
+from ..feedback import state_gallery
 
 
 def design_system_page():
@@ -91,4 +92,5 @@ def design_system_page():
                 </div>
                 """
             )
+    state_gallery()
     dialog_gallery()

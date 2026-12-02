@@ -3,6 +3,7 @@
 import gradio as gr
 
 from .data import DEMO_USERS
+from .feedback import InterfaceState, inline_feedback
 
 def login(email: str, password: str):
     account = DEMO_USERS.get((email or "").strip().lower())
@@ -12,7 +13,11 @@ def login(email: str, password: str):
             gr.update(visible=False),
             gr.update(visible=False),
             gr.update(visible=False),
-            "Correo o contraseña incorrectos.",
+            inline_feedback(
+                InterfaceState.VALIDATION_ERROR,
+                "Correo o contraseña incorrectos.",
+                "Revisa las credenciales e intenta nuevamente.",
+            ),
         )
     role = account[1]
     return (

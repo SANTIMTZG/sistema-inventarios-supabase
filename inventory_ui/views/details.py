@@ -6,6 +6,7 @@ import gradio as gr
 
 from ..components import frontend_confirmation, page_header
 from ..design_system import IconName, StatusTone, icon, status_badge
+from ..feedback import InterfaceState, state_markup
 
 
 @dataclass
@@ -33,6 +34,14 @@ def product_detail_page(role: str) -> DetailActions:
         "Volver al inventario",
         "Editar producto" if role == "Administrador" else "",
     )
+    if role == "Cliente":
+        gr.HTML(
+            state_markup(
+                InterfaceState.READ_ONLY,
+                compact=True,
+                context="Ficha de producto · permisos de cliente",
+            )
+        )
     gr.HTML(
         f"""
         <section class="detail-hero">
@@ -230,6 +239,13 @@ def request_detail_page() -> DetailActions:
         <article class="active"><i>3</i><b>Preparación</b><span>En proceso</span></article>
         <article><i>4</i><b>Entrega</b><span>Pendiente</span></article></section>
         """
+    )
+    gr.HTML(
+        state_markup(
+            InterfaceState.PARTIAL,
+            compact=True,
+            context="Solicitud #P-1092 · 1 partida pendiente",
+        )
     )
     gr.Dataframe(
         value=[

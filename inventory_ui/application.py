@@ -14,6 +14,7 @@ from .config import (
     WORKER_PAGES,
     WORKER_ROUTES,
 )
+from .feedback import screen_state_host
 from .navigation import (
     breadcrumb,
     collapse_sidebar,
@@ -140,6 +141,7 @@ def build_app() -> gr.Blocks:
                             "Crear usuario",
                         ],
                     )
+                    admin_state_host = screen_state_host()
                     admin_groups = []
                     with gr.Group(visible=True) as page:
                         admin_overview()
@@ -217,6 +219,7 @@ def build_app() -> gr.Blocks:
                             "Reportar incidencia",
                         ],
                     )
+                    worker_state_host = screen_state_host()
                     worker_groups = []
                     with gr.Group(visible=True) as page:
                         worker_overview()
@@ -282,6 +285,7 @@ def build_app() -> gr.Blocks:
                             "Editar perfil",
                         ],
                     )
+                    client_state_host = screen_state_host()
                     client_groups = []
                     with gr.Group(visible=True) as page:
                         client_overview()
