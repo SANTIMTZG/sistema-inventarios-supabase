@@ -86,7 +86,7 @@ function Sidebar({ role, setRole, active, setActive, onLogout }: { role: Role; s
         ))}
       </nav>
       <div className="sidebar-bottom">
-        <button className="settings"><Icon name="settings" size={17} /> Configuración</button>
+        <button className="settings" onClick={() => setActive("Configuración")}><Icon name="settings" size={17} /> Configuración</button>
         <div className="profile">
           <span>{content.initials}</span>
           <div><strong>{content.name}</strong><small>{role}</small></div>
@@ -150,11 +150,11 @@ function LoginScreen({ onLogin }: { onLogin: (role: Role) => void }) {
   );
 }
 
-function PageHeading({ title, description, action, onAction }: { title: string; description: string; action: string; onAction?: () => void }) {
-  return <div className="module-heading"><div><p>GESTIÓN DE INVENTARIO</p><h2>{title}</h2><span>{description}</span></div><button onClick={onAction}><Icon name="plus" size={16} />{action}</button></div>;
+function PageHeading({ title, description, action, onAction, eyebrow = "GESTIÓN DE INVENTARIO" }: { title: string; description: string; action?: string; onAction?: () => void; eyebrow?: string }) {
+  return <div className="module-heading"><div><p>{eyebrow}</p><h2>{title}</h2><span>{description}</span></div>{action && <button onClick={onAction}><Icon name="plus" size={16} />{action}</button>}</div>;
 }
 
-function InventoryPage() {
+function InventoryPage({ role }: { role: Role }) {
   const [query, setQuery] = useState("");
   const [warehouse, setWarehouse] = useState("Todos los almacenes");
   const [showForm, setShowForm] = useState(false);
@@ -181,13 +181,19 @@ function InventoryPage() {
 
   return (
     <div className="module-page">
-      <PageHeading title="Inventario" description="Consulta y administra las existencias de todos tus almacenes." action="Nuevo producto" onAction={() => setShowForm(!showForm)} />
+      <PageHeading
+        title={role === "Cliente" ? "Catálogo de productos" : role === "Trabajador" ? "Consulta de existencias" : "Inventario"}
+        description={role === "Cliente" ? "Explora los productos disponibles y agrégalos a una nueva solicitud." : role === "Trabajador" ? "Consulta existencias y ubicaciones para realizar tus operaciones." : "Consulta y administra las existencias de todos tus almacenes."}
+        action={role === "Administrador" ? "Nuevo producto" : undefined}
+        onAction={() => setShowForm(!showForm)}
+        eyebrow={role === "Cliente" ? "CATÁLOGO DISPONIBLE" : "GESTIÓN DE INVENTARIO"}
+      />
       {message && <div className={message.includes("correctamente") ? "inline-message success" : "inline-message"}><span>{message}</span><button onClick={() => setMessage("")}>×</button></div>}
       {showForm && <form className="card quick-form" onSubmit={addProduct}><div><label>SKU<input value={draft.sku} onChange={(event) => setDraft({ ...draft, sku: event.target.value })} placeholder="Ej. FER-2049" /></label><label>Nombre del producto<input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Descripción del producto" /></label><label>Categoría<select value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })}><option>Herramientas</option><option>Seguridad</option><option>Materiales</option></select></label><label>Stock inicial<input value={draft.stock} onChange={(event) => setDraft({ ...draft, stock: event.target.value })} type="number" min="0" placeholder="0" /></label></div><footer><button type="button" onClick={() => setShowForm(false)}>Cancelar</button><button type="submit">Guardar producto</button></footer></form>}
       <section className="card table-card">
         <div className="table-tools"><label><Icon name="search" size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nombre, SKU o categoría..." /></label><select value={warehouse} onChange={(event) => setWarehouse(event.target.value)}><option>Todos los almacenes</option><option>Central</option><option>Norte</option><option>Sur</option></select><select><option>Todos los estados</option><option>Disponible</option><option>Bajo</option><option>Crítico</option></select></div>
-        <div className="table-wrap"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Almacén</th><th>Existencia</th><th>Costo unitario</th><th>Estado</th><th /></tr></thead><tbody>
-          {filtered.map(([sku, name, category, location, amount, cost, status], index) => <tr key={sku}><td><div className="table-product"><span className={`product-icon p-${index % 3}`}>{name.slice(0, 2).toUpperCase()}</span><div><strong>{name}</strong><small>{sku}</small></div></div></td><td>{category}</td><td>{location}</td><td><strong>{amount}</strong> pzas.</td><td>{cost}</td><td><b className={`table-status ${status.toLowerCase()}`}>{status}</b></td><td><button className="delete-button" onClick={() => { setProductRows((current) => current.filter((item) => item[0] !== sku)); setMessage("Producto eliminado de la vista."); }}>Eliminar</button></td></tr>)}
+        <div className="table-wrap"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Almacén</th><th>Existencia</th>{role !== "Cliente" && <th>Costo unitario</th>}<th>Estado</th><th /></tr></thead><tbody>
+          {filtered.map(([sku, name, category, location, amount, cost, status], index) => <tr key={sku}><td><div className="table-product"><span className={`product-icon p-${index % 3}`}>{name.slice(0, 2).toUpperCase()}</span><div><strong>{name}</strong><small>{sku}</small></div></div></td><td>{category}</td><td>{location}</td><td><strong>{amount}</strong> pzas.</td>{role !== "Cliente" && <td>{cost}</td>}<td><b className={`table-status ${status.toLowerCase()}`}>{status}</b></td><td>{role === "Administrador" ? <button className="delete-button" onClick={() => { setProductRows((current) => current.filter((item) => item[0] !== sku)); setMessage("Producto eliminado de la vista."); }}>Eliminar</button> : role === "Cliente" ? <button className="request-item-button">Solicitar</button> : <button className="location-button">Ubicar</button>}</td></tr>)}
         </tbody></table></div>
         <footer className="table-footer"><span>Mostrando {filtered.length} de 428 productos</span><div><button>Anterior</button><b>1</b><button>Siguiente</button></div></footer>
       </section>
@@ -273,6 +279,44 @@ function AuditPage() {
   return <div className="module-page"><PageHeading title="Auditoría" description="Revisa las operaciones y accesos registrados en el sistema." action="Exportar bitácora" /><section className="audit-layout"><article className="card audit-card"><header className="card-header"><div><p>ACTIVIDAD RECIENTE</p><h2>Bitácora del sistema</h2></div><button>Hoy, 12 noviembre</button></header>{events.map(([time, user, action, entity, type]) => <div className="audit-event" key={`${time}-${action}`}><time>{time}</time><i /><div><strong>{action}</strong><span><b>{user}</b> · {entity}</span></div><em>{type}</em></div>)}</article><aside className="card security-card"><span className="catalog-icon"><Icon name="settings" /></span><h3>Estado de seguridad</h3><strong>Sin incidencias</strong><p>Todos los accesos recientes cumplen las políticas configuradas.</p><div><span>Intentos fallidos</span><b>2</b></div><div><span>Sesiones activas</span><b>14</b></div><div><span>Operaciones hoy</span><b>146</b></div></aside></section></div>;
 }
 
+function RequestsPage() {
+  const [showForm, setShowForm] = useState(false);
+  const [sent, setSent] = useState(false);
+  const requests = [
+    ["#P-1092", "En preparación", "12 artículos", "Entrega estimada: 14 nov", "72"],
+    ["#P-1084", "Entregado", "8 artículos", "Entregado: 8 nov", "100"],
+    ["#P-1069", "Entregado", "5 artículos", "Entregado: 28 oct", "100"],
+  ];
+  return <div className="module-page">
+    <PageHeading title="Mis solicitudes" description="Crea solicitudes de material y consulta su avance." action="Nueva solicitud" onAction={() => setShowForm(!showForm)} eyebrow="PORTAL DE CLIENTE" />
+    {sent && <div className="inline-message success"><span>Solicitud enviada correctamente. Recibirás una notificación cuando sea aprobada.</span><button onClick={() => setSent(false)}>×</button></div>}
+    {showForm && <form className="card request-form" onSubmit={(event) => { event.preventDefault(); setShowForm(false); setSent(true); }}><header><div><p>NUEVA SOLICITUD</p><h3>Selecciona los materiales requeridos</h3></div><span>Borrador</span></header><div className="request-fields"><label>Producto<select><option>Taladro modelo X2</option><option>Guantes de carnaza</option><option>Pintura blanca 19 L</option></select></label><label>Cantidad<input type="number" min="1" defaultValue="1" /></label><button type="button">Agregar producto</button></div><div className="request-line"><span className="product-icon">TM</span><div><strong>Taladro modelo X2</strong><small>FER-2048 · Disponible en Central</small></div><label>Cantidad<input type="number" min="1" defaultValue="2" /></label><button type="button">×</button></div><label className="request-notes">Notas para el almacén<textarea placeholder="Indica una fecha requerida o instrucciones de entrega..." /></label><footer><button type="button" onClick={() => setShowForm(false)}>Guardar borrador</button><button type="submit">Enviar solicitud</button></footer></form>}
+    <section className="request-grid">{requests.map(([folio, status, items, date, progress], index) => <article className="card request-card" key={folio}><header><span className={`movement-icon ${index === 0 ? "blue" : "green"}`}>P</span><div><p>SOLICITUD</p><h3>{folio}</h3></div><b className={`table-status ${index === 0 ? "bajo" : "disponible"}`}>{status}</b></header><div className="request-meta"><span>{items}</span><span>{date}</span></div><div className="request-progress"><i><em style={{ width: `${progress}%` }} /></i><b>{progress}%</b></div><button>Ver detalle <Icon name="chevron" size={13} /></button></article>)}</section>
+  </div>;
+}
+
+function ClientHistoryPage() {
+  return <div className="module-page"><PageHeading title="Historial de solicitudes" description="Consulta solicitudes finalizadas, canceladas y entregas anteriores." eyebrow="PORTAL DE CLIENTE" /><section className="history-stats"><article><span>Solicitudes totales</span><strong>38</strong><small>Últimos 12 meses</small></article><article><span>Artículos recibidos</span><strong>264</strong><small>En 31 entregas</small></article><article><span>Tiempo promedio</span><strong>2.4 días</strong><small>-0.6 días este mes</small></article></section><section className="card table-card"><div className="table-tools"><label><Icon name="search" size={15} /><input placeholder="Buscar por folio o producto..." /></label><select><option>Todos los estados</option><option>Entregado</option><option>Cancelado</option></select><input className="date-input" type="month" defaultValue="2025-11" /></div><div className="table-wrap"><table><thead><tr><th>Folio</th><th>Fecha</th><th>Artículos</th><th>Almacén</th><th>Estado</th><th>Recibido por</th><th /></tr></thead><tbody>{[["#P-1084", "8 nov 2025", "8", "Central", "Entregado", "Sofía Moreno"], ["#P-1069", "28 oct 2025", "5", "Norte", "Entregado", "Sofía Moreno"], ["#P-1052", "14 oct 2025", "12", "Central", "Entregado", "Carlos Ruiz"], ["#P-1038", "2 oct 2025", "3", "Sur", "Cancelado", "—"]].map((row) => <tr key={row[0]}>{row.slice(0, 4).map((cell) => <td key={cell}>{cell}</td>)}<td><b className={`table-status ${row[4] === "Entregado" ? "disponible" : "crítico"}`}>{row[4]}</b></td><td>{row[5]}</td><td><button className="location-button">Detalle</button></td></tr>)}</tbody></table></div></section></div>;
+}
+
+function ProfilePage() {
+  const [saved, setSaved] = useState(false);
+  return <div className="module-page"><PageHeading title="Mi perfil" description="Administra tus datos personales y preferencias de notificación." eyebrow="PORTAL DE CLIENTE" /><section className="profile-layout"><aside className="card profile-summary"><div className="large-avatar">SM</div><h3>Sofía Moreno</h3><p>Cliente desde enero de 2024</p><span className="table-status disponible">Cuenta activa</span><div><span>Solicitudes</span><b>38</b></div><div><span>Último acceso</span><b>Hoy, 10:32</b></div></aside><form className="card profile-form" onSubmit={(event) => { event.preventDefault(); setSaved(true); }}><header><p>INFORMACIÓN PERSONAL</p><h3>Datos de contacto</h3></header>{saved && <div className="inline-message success">Cambios guardados correctamente.</div>}<div><label>Nombre completo<input defaultValue="Sofía Moreno" /></label><label>Correo electrónico<input type="email" defaultValue="cliente@almacen.com" /></label><label>Teléfono<input defaultValue="+52 55 1234 8890" /></label><label>Empresa<input defaultValue="Industrias Moreno" /></label></div><fieldset><legend>Preferencias</legend><label className="toggle-row"><span><strong>Actualizaciones de solicitudes</strong><small>Recibir cambios de estado por correo</small></span><input type="checkbox" defaultChecked /></label><label className="toggle-row"><span><strong>Alertas de disponibilidad</strong><small>Avisar cuando un favorito vuelva a tener stock</small></span><input type="checkbox" defaultChecked /></label></fieldset><footer><button type="submit">Guardar cambios</button></footer></form></section></div>;
+}
+
+function IncidentsPage() {
+  const [open, setOpen] = useState(false);
+  return <div className="module-page"><PageHeading title="Incidencias" description="Reporta diferencias, daños o problemas encontrados durante la operación." action="Nueva incidencia" onAction={() => setOpen(!open)} eyebrow="OPERACIÓN DE ALMACÉN" />{open && <form className="card quick-form movement-form" onSubmit={(event) => { event.preventDefault(); setOpen(false); }}><div><label>Tipo<select><option>Diferencia de inventario</option><option>Producto dañado</option><option>Ubicación incorrecta</option></select></label><label>Prioridad<select><option>Media</option><option>Alta</option><option>Baja</option></select></label><label>Producto<input placeholder="SKU o nombre" /></label><label>Almacén<select><option>Central</option><option>Norte</option><option>Sur</option></select></label></div><label>Descripción<textarea placeholder="Describe lo ocurrido..." /></label><footer><button type="button" onClick={() => setOpen(false)}>Cancelar</button><button type="submit">Enviar reporte</button></footer></form>}<section className="incident-board">{[["INC-204", "Diferencia en conteo físico", "Taladro modelo X2 · Central", "Alta", "En revisión"], ["INC-201", "Empaque dañado", "Pintura blanca 19 L · Sur", "Media", "Asignada"], ["INC-198", "Ubicación incorrecta", "Cable THW calibre 12 · Norte", "Baja", "Resuelta"]].map(([folio, title, detail, priority, status], index) => <article className="card incident-card" key={folio}><div className={`incident-line i-${index}`} /><header><span>{folio}</span><b className={`table-status ${index === 2 ? "disponible" : "bajo"}`}>{status}</b></header><h3>{title}</h3><p>{detail}</p><footer><span>Prioridad: <b>{priority}</b></span><span>{index === 2 ? "Cerrada el 10 nov" : "Actualizada hoy"}</span></footer></article>)}</section></div>;
+}
+
+function SettingsPage({ role }: { role: Role }) {
+  return <div className="module-page"><PageHeading title="Configuración" description="Personaliza la experiencia y las preferencias de tu cuenta." eyebrow="PREFERENCIAS DEL SISTEMA" /><section className="settings-layout"><nav className="card settings-nav"><button className="active">General</button><button>Notificaciones</button><button>Seguridad</button>{role === "Administrador" && <><button>Reglas de inventario</button><button>Integraciones</button></>}</nav><form className="card settings-form"><header><p>CONFIGURACIÓN GENERAL</p><h3>Preferencias de visualización</h3></header><label>Idioma<select><option>Español</option><option>English</option></select></label><label>Zona horaria<select><option>Ciudad de México (GMT-6)</option><option>Bogotá (GMT-5)</option></select></label><label>Formato de fecha<select><option>DD / MM / AAAA</option><option>MM / DD / AAAA</option></select></label><div className="settings-switches"><label className="toggle-row"><span><strong>Vista compacta</strong><small>Reduce el espacio vertical de tablas y listas</small></span><input type="checkbox" /></label><label className="toggle-row"><span><strong>Confirmar operaciones críticas</strong><small>Solicita confirmación antes de eliminar o ajustar</small></span><input type="checkbox" defaultChecked /></label></div><footer><button type="button">Guardar preferencias</button></footer></form></section></div>;
+}
+
+function ClientOverview({ onNavigate }: { onNavigate: (page: string) => void }) {
+  return <><section className="client-order card"><div><p> SOLICITUD EN CURSO</p><h2>Pedido #P-1092</h2><span>Tu pedido está siendo preparado en el Almacén Central.</span><div className="order-timeline"><b className="done">Solicitud</b><b className="done">Aprobación</b><b className="active">Preparación</b><b>Entrega</b></div></div><div className="order-percentage"><strong>72%</strong><span>completado</span></div></section><section className="bottom-grid"><article className="card list-card"><header className="card-header"><div><p>CATÁLOGO</p><h2>Categorías destacadas</h2></div><button onClick={() => onNavigate("Productos")}>Ver productos <Icon name="chevron" size={13} /></button></header>{[["HE", "Herramientas eléctricas", "84 productos", "blue"], ["SE", "Seguridad industrial", "126 productos", "green"], ["MA", "Materiales y consumibles", "218 productos", "orange"]].map(([code, name, detail, tone]) => <div className="movement-row" key={code}><span className={`movement-icon ${tone}`}>{code}</span><div className="item-copy"><strong>{name}</strong><small>{detail} disponibles</small></div><Icon name="chevron" size={13} /></div>)}</article><article className="card list-card"><header className="card-header"><div><p>ACTIVIDAD</p><h2>Solicitudes recientes</h2></div><button onClick={() => onNavigate("Solicitudes")}>Ver todas <Icon name="chevron" size={13} /></button></header>{[["#P-1092", "12 artículos", "En preparación", "bajo"], ["#P-1084", "8 artículos", "Entregado", "disponible"], ["#P-1069", "5 artículos", "Entregado", "disponible"]].map(([folio, items, status, tone]) => <div className="movement-row" key={folio}><span className="movement-icon blue">P</span><div className="item-copy"><strong>{folio}</strong><small>{items}</small></div><b className={`table-status ${tone}`}>{status}</b></div>)}</article></section></>;
+}
+
 function GenericPage({ page }: { page: string }) {
   const isReport = page === "Reportes" || page === "Historial";
   const cards = isReport ? [["Valuación de inventario", "Existencias y costo por almacén", "Actualizado hoy"], ["Kardex de productos", "Entradas, salidas y saldo histórico", "Últimos 30 días"], ["Productos bajo mínimo", "Artículos que requieren reposición", "18 productos"], ["Rotación de inventario", "Indicadores de consumo y demanda", "Periodo mensual"]] : [["Productos", "428 registros", "12 actualizados hoy"], ["Categorías", "24 registros", "3 grupos principales"], ["Proveedores", "68 registros", "52 activos"], ["Almacenes", "3 registros", "Todas las ubicaciones"]];
@@ -331,7 +375,7 @@ function App() {
 
   const dashboardPages = ["Resumen", "Mi jornada", "Mi resumen"];
   const inventoryPages = ["Inventario", "Existencias", "Productos"];
-  const movementPages = ["Movimientos", "Entradas", "Salidas", "Transferencias", "Solicitudes"];
+  const movementPages = ["Movimientos", "Entradas", "Salidas", "Transferencias"];
   const isDashboard = dashboardPages.includes(active);
 
   return (
@@ -359,7 +403,7 @@ function App() {
               </article>
             ))}
           </section>
-          <section className="main-grid"><Chart /><Warehouses /></section>
+          {role === "Cliente" ? <ClientOverview onNavigate={setActive} /> : <><section className="main-grid"><Chart /><Warehouses /></section>
           <section className="bottom-grid">
             <article className="card list-card">
               <header className="card-header"><div><p>ALERTAS</p><h2>Stock bajo</h2></div><button onClick={() => setActive(role === "Cliente" ? "Productos" : role === "Trabajador" ? "Existencias" : "Inventario")}>Ver catálogo <Icon name="chevron" size={13} /></button></header>
@@ -381,12 +425,18 @@ function App() {
               ))}
             </article>
           </section>
+          </>}
         </>}
-        {inventoryPages.includes(active) && <InventoryPage />}
+        {inventoryPages.includes(active) && <InventoryPage role={role} />}
         {movementPages.includes(active) && <MovementsPage title={active} />}
+        {active === "Solicitudes" && <RequestsPage />}
+        {active === "Historial" && <ClientHistoryPage />}
+        {active === "Mi perfil" && <ProfilePage />}
+        {active === "Incidencias" && <IncidentsPage />}
+        {active === "Configuración" && <SettingsPage role={role} />}
         {active === "Usuarios" && <UsersPage />}
         {active === "Auditoría" && <AuditPage />}
-        {!isDashboard && !inventoryPages.includes(active) && !movementPages.includes(active) && active !== "Usuarios" && active !== "Auditoría" && <GenericPage page={active} />}
+        {!isDashboard && !inventoryPages.includes(active) && !movementPages.includes(active) && !["Solicitudes", "Historial", "Mi perfil", "Incidencias", "Configuración", "Usuarios", "Auditoría"].includes(active) && <GenericPage page={active} />}
       </main>
     </div>
   );
