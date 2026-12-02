@@ -208,6 +208,18 @@ footer { display: none !important; }
 .demo-access strong, .demo-access span { display: block; font-size: 7px; }
 .demo-access strong { margin-bottom: 5px; color: var(--ink); letter-spacing: .1em; }
 .demo-access span { margin-top: 3px; color: var(--muted); }
+.feedback-state {
+  display: grid; place-items: center; min-height: 190px; padding: 28px; text-align: center;
+  background: white; border: 1px dashed #d9dee6; border-radius: 13px;
+}
+.feedback-state strong, .feedback-state span { display: block; }
+.feedback-state strong { font-size: 12px; }
+.feedback-state span { max-width: 360px; margin-top: 6px; color: var(--muted); font-size: 8px; line-height: 1.5; }
+.feedback-state.loading i { width: 22px; height: 22px; margin-bottom: 9px; border: 2px solid var(--blue-soft); border-top-color: var(--blue); border-radius: 50%; }
+.feedback-state.error { background: #fff8f8; border-color: #f1cfd3; }
+.feedback-state.error strong { color: #b64c58; }
+.feedback-state.denied { background: var(--amber-soft); border-color: #ead7ad; }
+.feedback-state.denied strong { color: #956215; }
 
 @media (max-width: 980px) {
   .metrics-grid { grid-template-columns: repeat(2, 1fr); }

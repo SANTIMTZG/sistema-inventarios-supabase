@@ -11,6 +11,31 @@ La carpeta `src/` conserva únicamente la maqueta visual utilizada durante la
 exploración inicial y no forma parte de la aplicación Python ni del despliegue
 final.
 
+## Arquitectura del frontend
+
+La interfaz Gradio está dividida por responsabilidad:
+
+```text
+app.py                         # Punto de entrada
+inventory_ui/
+├── application.py             # Composición y eventos de navegación
+├── auth.py                    # Login y cierre de sesión demostrativos
+├── components.py              # Componentes y páginas compartidas
+├── config.py                  # Menús disponibles por rol
+├── data.py                    # Datos demostrativos del frontend
+├── feedback.py                # Estados vacío, carga, error y acceso denegado
+└── views/
+    ├── admin.py               # Vistas del administrador
+    ├── worker.py              # Vistas del trabajador
+    └── client.py              # Vistas del cliente
+static/
+└── styles.css                 # Sistema visual y responsive
+```
+
+Los módulos de `inventory_ui` no realizan consultas a PostgreSQL. Esta
+separación permite conectar posteriormente repositorios y servicios sin
+mezclar la presentación con la persistencia.
+
 ## Ejecución local
 
 1. Crea un entorno virtual e instala dependencias:
