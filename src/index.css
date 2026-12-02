@@ -43,7 +43,14 @@
 .search input::placeholder { color: #9ca5b3; }
 .search kbd { padding: 2px 5px; color: #9aa3b0; background: white; border: 1px solid #e5e7eb; border-radius: 5px; font-size: 8px; }
 .nav-title { margin: 21px 10px 8px; color: #9aa4b3; font-size: 8px; font-weight: 700; letter-spacing: .13em; }
-.sidebar nav { display: grid; gap: 3px; }
+.sidebar nav {
+  display: grid; flex: 1 1 auto; min-height: 0; align-content: start; gap: 3px;
+  padding-right: 3px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-color: var(--line) transparent; scrollbar-width: thin;
+}
+.sidebar nav::-webkit-scrollbar { width: 4px; }
+.sidebar nav::-webkit-scrollbar-track { background: transparent; }
+.sidebar nav::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
 .sidebar nav button, .settings {
   display: flex; align-items: center; gap: 11px; width: 100%; min-height: 39px; padding: 0 11px;
   color: #687386; background: transparent; border: 0; border-radius: 10px; font-size: 11px; text-align: left;
@@ -51,7 +58,7 @@
 .sidebar nav button span { flex: 1; }
 .sidebar nav button b { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; color: var(--blue); background: #e8f0ff; border-radius: 7px; font-size: 8px; }
 .sidebar nav button.active { color: var(--blue); background: var(--blue-soft); font-weight: 700; }
-.sidebar-bottom { margin-top: auto; }
+.sidebar-bottom { flex: 0 0 auto; margin-top: 8px; }
 .settings { border-top: 1px solid #eff1f4; border-radius: 0; padding-top: 12px; margin-bottom: 9px; }
 .profile { position: relative; display: flex; align-items: center; gap: 9px; padding: 10px; background: #f7f8fa; border: 1px solid var(--line); border-radius: 12px; }
 .profile > span { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; color: var(--blue); background: #e8f0ff; border-radius: 50%; font-size: 9px; font-weight: 700; }
@@ -468,7 +475,7 @@ td strong { color: var(--ink); }
 @media (max-width: 720px) {
   .app-shell { display: block; }
   .sidebar { position: relative; width: 100%; height: auto; padding-bottom: 12px; }
-  .sidebar nav { grid-template-columns: repeat(2, 1fr); }
+  .sidebar nav { grid-template-columns: repeat(2, 1fr); overflow: visible; }
   .sidebar-bottom { margin-top: 14px; }
   .settings { display: none; }
   main { padding: 22px 15px 30px; }
