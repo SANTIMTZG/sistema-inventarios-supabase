@@ -9,10 +9,14 @@ from .components import inventory_page, movement_page, page_visibility, settings
 from .config import ADMIN_PAGES, CLIENT_PAGES, WORKER_PAGES
 from .views.admin import admin_overview, audit_page, catalogs_page, reports_page, transactions_page, users_page
 from .views.client import client_overview, profile_page, requests_page
+from .views.design_system import design_system_page
 from .views.worker import incidents_page, worker_overview
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-CSS = (BASE_DIR / "static" / "styles.css").read_text(encoding="utf-8")
+STYLE_SOURCE = (BASE_DIR / "static" / "styles.css").read_text(encoding="utf-8")
+FONT_IMPORT, STYLE_BODY = STYLE_SOURCE.split("\n", 1)
+TOKENS = (BASE_DIR / "static" / "tokens.css").read_text(encoding="utf-8")
+CSS = f"{FONT_IMPORT}\n{TOKENS}\n{STYLE_BODY}"
 
 
 def build_app() -> gr.Blocks:
@@ -88,6 +92,9 @@ def build_app() -> gr.Blocks:
                     admin_groups.append(page)
                     with gr.Group(visible=False) as page:
                         audit_page()
+                    admin_groups.append(page)
+                    with gr.Group(visible=False) as page:
+                        design_system_page()
                     admin_groups.append(page)
                     with gr.Group(visible=False) as page:
                         settings_page("Administrador")

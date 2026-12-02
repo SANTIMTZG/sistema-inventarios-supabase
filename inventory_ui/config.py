@@ -9,6 +9,7 @@ ADMIN_PAGES = [
     "Reportes",
     "Usuarios",
     "Auditoría",
+    "Sistema UI",
     "Configuración",
 ]
 

@@ -29,12 +29,19 @@ inventory_ui/
     ├── worker.py              # Vistas del trabajador
     └── client.py              # Vistas del cliente
 static/
-└── styles.css                 # Sistema visual y responsive
+├── tokens.css                 # Tokens semánticos del sistema de diseño
+└── styles.css                 # Componentes visuales y responsive
+docs/
+└── design-system.md           # Reglas de uso del sistema visual
 ```
 
 Los módulos de `inventory_ui` no realizan consultas a PostgreSQL. Esta
 separación permite conectar posteriormente repositorios y servicios sin
 mezclar la presentación con la persistencia.
+
+El administrador dispone además de la pantalla **Sistema UI**, que funciona
+como catálogo visual de colores, tipografía, espaciado, estados, iconos,
+controles y superficies.
 
 ## Ejecución local
 
