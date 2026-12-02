@@ -2,9 +2,8 @@
 
 import gradio as gr
 
-from ..components import (
-    chart_panel, frontend_confirmation, metrics, page_header, warehouse_panel,
-)
+from ..components import frontend_confirmation, metrics, page_header
+from ..dashboards import worker_dashboard
 
 def worker_overview():
     page_header(
@@ -21,17 +20,7 @@ def worker_overview():
             ("Transferencias", "6", "2 en ruta", "por recibir"),
         ]
     )
-    with gr.Row(elem_classes=["dashboard-grid"]):
-        gr.HTML(chart_panel(), scale=2)
-        gr.HTML(warehouse_panel(), scale=1)
-    gr.HTML(
-        """
-        <section class="panel task-panel"><header><div><span>MI JORNADA</span><h2>Tareas asignadas</h2></div><a>12 pendientes</a></header>
-        <div class="task"><i></i><div><b>Recibir compra OC-10930</b><span>Almacén Central · 10:30</span></div><em>Alta</em></div>
-        <div class="task"><i></i><div><b>Preparar transferencia TR-00222</b><span>Central → Norte · 12:00</span></div><em>Media</em></div>
-        <div class="task"><i></i><div><b>Conteo físico zona B</b><span>Almacén Central · 15:00</span></div><em>Baja</em></div></section>
-        """
-    )
+    worker_dashboard()
 
 
 def incidents_page():

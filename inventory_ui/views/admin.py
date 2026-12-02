@@ -3,8 +3,9 @@
 import gradio as gr
 
 from ..components import (
-    chart_panel, frontend_confirmation, metrics, page_header, warehouse_panel,
+    chart_panel, frontend_confirmation, metrics, page_header,
 )
+from ..dashboards import admin_dashboard
 from ..data import USERS
 
 def admin_overview():
@@ -22,26 +23,7 @@ def admin_overview():
             ("Stock crítico", "18", "6 nuevos", "requieren atención"),
         ]
     )
-    with gr.Row(elem_classes=["dashboard-grid"]):
-        gr.HTML(chart_panel(), scale=2)
-        gr.HTML(warehouse_panel(), scale=1)
-    with gr.Row(elem_classes=["dashboard-grid"]):
-        gr.HTML(
-            """
-            <section class="panel list-panel"><header><div><span>ALERTAS</span><h2>Stock bajo</h2></div><a>Ver catálogo</a></header>
-            <div class="list-row"><i class="product blue">TM</i><div><b>Taladro modelo X2</b><span>FER-2048 · Central</span></div><strong>4 / 20</strong></div>
-            <div class="list-row"><i class="product amber">GC</i><div><b>Guantes de carnaza</b><span>SEG-1140 · Norte</span></div><strong>12 / 50</strong></div>
-            <div class="list-row"><i class="product green">PB</i><div><b>Pintura blanca 19 L</b><span>PIN-0093 · Sur</span></div><strong>7 / 25</strong></div></section>
-            """
-        )
-        gr.HTML(
-            """
-            <section class="panel list-panel"><header><div><span>EN TIEMPO REAL</span><h2>Movimientos recientes</h2></div><a>Ver todos</a></header>
-            <div class="list-row"><i class="badge green">E</i><div><b>Entrada por compra</b><span>OC-10928 · Central</span></div><strong>+240</strong></div>
-            <div class="list-row"><i class="badge amber">S</i><div><b>Salida a producción</b><span>SAL-03841 · Norte</span></div><strong>-84</strong></div>
-            <div class="list-row"><i class="badge blue">T</i><div><b>Transferencia recibida</b><span>TR-00219 · Sur</span></div><strong>+36</strong></div></section>
-            """
-        )
+    admin_dashboard()
 
 
 def catalogs_page():
