@@ -15,6 +15,7 @@ from .config import (
     WORKER_ROUTES,
 )
 from .feedback import screen_state_host
+from .help import help_center_page
 from .navigation import (
     breadcrumb,
     collapse_sidebar,
@@ -171,6 +172,9 @@ def build_app() -> gr.Blocks:
                         design_system_page()
                     admin_groups.append(page)
                     with gr.Group(visible=False) as page:
+                        help_center_page("Administrador")
+                    admin_groups.append(page)
+                    with gr.Group(visible=False) as page:
                         settings_page("Administrador")
                     admin_groups.append(page)
                     with gr.Group(visible=False) as page:
@@ -240,6 +244,9 @@ def build_app() -> gr.Blocks:
                         worker_incident_open = incidents_page()
                     worker_groups.append(page)
                     with gr.Group(visible=False) as page:
+                        help_center_page("Trabajador")
+                    worker_groups.append(page)
+                    with gr.Group(visible=False) as page:
                         settings_page("Trabajador")
                     worker_groups.append(page)
                     with gr.Group(visible=False) as page:
@@ -301,6 +308,9 @@ def build_app() -> gr.Blocks:
                     client_groups.append(page)
                     with gr.Group(visible=False) as page:
                         profile_page()
+                    client_groups.append(page)
+                    with gr.Group(visible=False) as page:
+                        help_center_page("Cliente")
                     client_groups.append(page)
                     with gr.Group(visible=False) as page:
                         settings_page("Cliente")

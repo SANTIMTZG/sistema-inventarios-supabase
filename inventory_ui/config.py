@@ -10,6 +10,7 @@ ADMIN_PAGES = [
     "Usuarios",
     "Auditoría",
     "Sistema UI",
+    "Ayuda",
     "Configuración",
 ]
 
@@ -20,6 +21,7 @@ WORKER_PAGES = [
     "Transferencias",
     "Existencias",
     "Incidencias",
+    "Ayuda",
     "Configuración",
 ]
 
@@ -29,6 +31,7 @@ CLIENT_PAGES = [
     "Solicitudes",
     "Historial",
     "Mi perfil",
+    "Ayuda",
     "Configuración",
 ]
 
