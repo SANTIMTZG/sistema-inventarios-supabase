@@ -199,30 +199,11 @@ def movement_page(kind: str = "Todos"):
 
 
 def settings_page(role: str):
+    from .settings import settings_workspace
+
     page_header(
         "PREFERENCIAS DEL SISTEMA",
         "Configuración",
         "Personaliza la experiencia y opciones de tu cuenta.",
     )
-    with gr.Row(elem_classes=["settings-grid"]):
-        with gr.Column(scale=2):
-            gr.Dropdown(["Español", "English"], value="Español", label="Idioma")
-            gr.Dropdown(
-                ["Ciudad de México (GMT-6)", "Bogotá (GMT-5)"],
-                value="Ciudad de México (GMT-6)",
-                label="Zona horaria",
-            )
-            gr.Dropdown(
-                ["DD / MM / AAAA", "MM / DD / AAAA"],
-                value="DD / MM / AAAA",
-                label="Formato de fecha",
-            )
-        with gr.Column(scale=2):
-            gr.Checkbox(label="Vista compacta")
-            gr.Checkbox(label="Confirmar operaciones críticas", value=True)
-            gr.Checkbox(label="Recibir notificaciones", value=True)
-            if role == "Administrador":
-                gr.Checkbox(label="Alertas automáticas de stock", value=True)
-        save = gr.Button("Guardar preferencias", variant="primary")
-        message = gr.Markdown()
-        save.click(lambda: frontend_confirmation("Preferencias"), outputs=[message])
+    settings_workspace(role)
