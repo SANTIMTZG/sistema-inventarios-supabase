@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import os
 from contextlib import contextmanager
-from typing import Iterator
+from typing import Any, Iterator
 
 
 @contextmanager
-def transaction() -> Iterator[object]:
+def transaction() -> Iterator[Any]:
     """Open a PostgreSQL transaction and always close its connection."""
     database_url = os.getenv("DATABASE_URL")
     if not database_url:
@@ -34,7 +34,7 @@ def authenticate_user(email: str, password: str) -> dict[str, str] | None:
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT u.full_name, r.name
+                SELECT u.id, u.full_name, r.name
                 FROM app_user AS u
                 JOIN role AS r ON r.id = u.role_id
                 WHERE u.email = %s
@@ -46,4 +46,4 @@ def authenticate_user(email: str, password: str) -> dict[str, str] | None:
             )
             row = cursor.fetchone()
 
-    return {"name": row[0], "role": row[1]} if row else None
+    return {"id": str(row[0]), "name": row[1], "role": row[2]} if row else None

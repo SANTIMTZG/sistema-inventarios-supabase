@@ -9,6 +9,13 @@ from pathlib import Path
 import gradio as gr
 
 from database import authenticate_user
+from inventory_service import (
+    AuthorizationError,
+    ValidationError,
+    create_product,
+    list_products,
+    register_movement,
+)
 
 
 BASE_DIR = Path(__file__).parent
@@ -70,6 +77,7 @@ def login(email: str, password: str):
             gr.update(visible=False),
             gr.update(visible=False),
             "Correo o contraseña incorrectos.",
+            None,
         )
 
     role = user["role"].lower()
@@ -79,6 +87,7 @@ def login(email: str, password: str):
         gr.update(visible=role == "trabajador"),
         gr.update(visible=role == "cliente"),
         "",
+        user,
     )
 
 
@@ -89,7 +98,76 @@ def logout():
         gr.update(visible=False),
         gr.update(visible=False),
         "",
+        None,
     )
+
+
+def load_products_for_ui(search: str):
+    try:
+        rows = list_products(search or "")
+        return rows, f"{len(rows)} registros encontrados."
+    except Exception as error:
+        return [], f"No fue posible consultar PostgreSQL: {error}"
+
+
+def create_product_for_ui(
+    session: dict | None,
+    sku: str,
+    name: str,
+    category_id: float,
+    unit: str,
+    unit_cost: float,
+    minimum_stock: float,
+):
+    if not session or not session.get("id"):
+        return "Configura PostgreSQL e inicia sesión con un usuario persistido.", []
+    try:
+        product_id = create_product(
+            int(session["id"]),
+            sku,
+            name,
+            int(category_id),
+            unit,
+            unit_cost,
+            minimum_stock,
+        )
+        return f"Producto #{product_id} registrado correctamente.", list_products()
+    except (ValidationError, AuthorizationError, ValueError) as error:
+        return str(error), []
+    except Exception as error:
+        return f"No fue posible guardar el producto: {error}", []
+
+
+def register_movement_for_ui(
+    session: dict | None,
+    folio: str,
+    kind: str,
+    source_warehouse_id: float,
+    target_warehouse_id: float,
+    product_id: float,
+    quantity: float,
+    unit_cost: float,
+    notes: str,
+):
+    if not session or not session.get("id"):
+        return "Configura PostgreSQL e inicia sesión con un usuario persistido."
+    source = int(source_warehouse_id) if source_warehouse_id else None
+    target = int(target_warehouse_id) if target_warehouse_id else None
+    try:
+        movement_id = register_movement(
+            int(session["id"]),
+            folio,
+            kind,
+            source,
+            target,
+            [{"product_id": int(product_id), "quantity": quantity, "unit_cost": unit_cost}],
+            notes,
+        )
+        return f"Movimiento #{movement_id} confirmado. La transacción fue aplicada."
+    except (ValidationError, AuthorizationError, ValueError) as error:
+        return str(error)
+    except Exception as error:
+        return f"No fue posible registrar el movimiento: {error}"
 
 
 def brand() -> str:
@@ -224,6 +302,7 @@ with gr.Blocks(
     css=CSS,
     theme=gr.themes.Base(primary_hue="blue", neutral_hue="slate"),
 ) as app:
+    session_state = gr.State(None)
     with gr.Group(visible=True, elem_classes=["login-screen"]) as login_view:
         with gr.Row(elem_classes=["login-layout"]):
             with gr.Column(elem_classes=["login-visual"]):
@@ -292,6 +371,74 @@ with gr.Blocks(
                 with gr.Row(elem_classes=["content-grid"]):
                     gr.HTML(LOW_STOCK)
                     gr.HTML(RECENT_MOVES)
+                with gr.Accordion("Operaciones conectadas a PostgreSQL", open=False):
+                    gr.Markdown(
+                        "Estas operaciones usan transacciones, permisos y consultas parametrizadas."
+                    )
+                    with gr.Tab("Productos"):
+                        with gr.Row():
+                            product_search = gr.Textbox(
+                                label="Buscar", placeholder="SKU, nombre o categoría"
+                            )
+                            product_refresh = gr.Button("Consultar")
+                        product_table = gr.Dataframe(
+                            headers=[
+                                "ID",
+                                "SKU",
+                                "Producto",
+                                "Categoría",
+                                "Almacén",
+                                "Existencia",
+                                "Unidad",
+                                "Costo",
+                                "Estado",
+                            ],
+                            interactive=False,
+                        )
+                        product_status = gr.Markdown()
+                        with gr.Row():
+                            new_sku = gr.Textbox(label="SKU")
+                            new_name = gr.Textbox(label="Nombre")
+                            new_category = gr.Number(label="ID categoría", value=1)
+                        with gr.Row():
+                            new_unit = gr.Textbox(label="Unidad", value="pieza")
+                            new_cost = gr.Number(label="Costo unitario", value=0)
+                            new_minimum = gr.Number(label="Stock mínimo", value=0)
+                        product_create = gr.Button(
+                            "Guardar producto", variant="primary"
+                        )
+                    with gr.Tab("Movimiento"):
+                        with gr.Row():
+                            movement_folio = gr.Textbox(
+                                label="Folio", placeholder="OC-10930"
+                            )
+                            movement_kind = gr.Dropdown(
+                                ["ENTRADA", "SALIDA", "AJUSTE", "TRANSFERENCIA"],
+                                value="ENTRADA",
+                                label="Tipo",
+                            )
+                        with gr.Row():
+                            source_warehouse = gr.Number(
+                                label="ID almacén origen", value=0
+                            )
+                            target_warehouse = gr.Number(
+                                label="ID almacén destino", value=1
+                            )
+                            movement_product = gr.Number(
+                                label="ID producto", value=1
+                            )
+                        with gr.Row():
+                            movement_quantity = gr.Number(
+                                label="Cantidad", value=1
+                            )
+                            movement_cost = gr.Number(
+                                label="Costo unitario", value=0
+                            )
+                        movement_notes = gr.Textbox(label="Notas", lines=2)
+                        movement_create = gr.Button(
+                            "Confirmar transacción", variant="primary"
+                        )
+                        movement_status = gr.Markdown()
 
     with gr.Group(visible=False, elem_classes=["dashboard-shell"]) as worker_view:
         with gr.Row(elem_classes=["dashboard-layout"]):
@@ -319,6 +466,27 @@ with gr.Blocks(
                 with gr.Row(elem_classes=["content-grid"]):
                     gr.HTML(RECENT_MOVES)
                     gr.HTML(LOW_STOCK)
+                with gr.Accordion("Registro transaccional", open=False):
+                    gr.Markdown(
+                        "Registra entradas, salidas o transferencias con validación de existencias."
+                    )
+                    worker_folio = gr.Textbox(label="Folio")
+                    worker_kind = gr.Dropdown(
+                        ["ENTRADA", "SALIDA", "TRANSFERENCIA"],
+                        value="ENTRADA",
+                        label="Tipo",
+                    )
+                    with gr.Row():
+                        worker_source = gr.Number(label="ID almacén origen", value=0)
+                        worker_target = gr.Number(label="ID almacén destino", value=1)
+                        worker_product = gr.Number(label="ID producto", value=1)
+                        worker_quantity = gr.Number(label="Cantidad", value=1)
+                    worker_cost = gr.Number(value=0, visible=False)
+                    worker_notes = gr.Textbox(label="Notas")
+                    worker_movement_create = gr.Button(
+                        "Registrar movimiento", variant="primary"
+                    )
+                    worker_movement_status = gr.Markdown()
 
     with gr.Group(visible=False, elem_classes=["dashboard-shell"]) as client_view:
         with gr.Row(elem_classes=["dashboard-layout"]):
@@ -371,18 +539,93 @@ with gr.Blocks(
     login_button.click(
         login,
         inputs=[email, password],
-        outputs=[login_view, admin_view, worker_view, client_view, login_error],
+        outputs=[
+            login_view,
+            admin_view,
+            worker_view,
+            client_view,
+            login_error,
+            session_state,
+        ],
     )
     password.submit(
         login,
         inputs=[email, password],
-        outputs=[login_view, admin_view, worker_view, client_view, login_error],
+        outputs=[
+            login_view,
+            admin_view,
+            worker_view,
+            client_view,
+            login_error,
+            session_state,
+        ],
+    )
+
+    product_refresh.click(
+        load_products_for_ui,
+        inputs=[product_search],
+        outputs=[product_table, product_status],
+    )
+    product_search.submit(
+        load_products_for_ui,
+        inputs=[product_search],
+        outputs=[product_table, product_status],
+    )
+    product_create.click(
+        create_product_for_ui,
+        inputs=[
+            session_state,
+            new_sku,
+            new_name,
+            new_category,
+            new_unit,
+            new_cost,
+            new_minimum,
+        ],
+        outputs=[product_status, product_table],
+    )
+    movement_create.click(
+        register_movement_for_ui,
+        inputs=[
+            session_state,
+            movement_folio,
+            movement_kind,
+            source_warehouse,
+            target_warehouse,
+            movement_product,
+            movement_quantity,
+            movement_cost,
+            movement_notes,
+        ],
+        outputs=[movement_status],
+    )
+    worker_movement_create.click(
+        register_movement_for_ui,
+        inputs=[
+            session_state,
+            worker_folio,
+            worker_kind,
+            worker_source,
+            worker_target,
+            worker_product,
+            worker_quantity,
+            worker_cost,
+            worker_notes,
+        ],
+        outputs=[worker_movement_status],
     )
 
     for button in (admin_logout, worker_logout, client_logout):
         button.click(
             logout,
-            outputs=[login_view, admin_view, worker_view, client_view, login_error],
+            outputs=[
+                login_view,
+                admin_view,
+                worker_view,
+                client_view,
+                login_error,
+                session_state,
+            ],
         )
 
 
