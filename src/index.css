@@ -39,9 +39,14 @@
   display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 10px; color: #98a2b1;
   background: #f5f6f8; border: 1px solid #eef0f3; border-radius: 10px;
 }
+.search > svg { flex: 0 0 auto; }
 .search input { min-width: 0; width: 100%; outline: none; background: transparent; color: var(--ink); font-size: 11px; }
 .search input::placeholder { color: #9ca5b3; }
-.search kbd { padding: 2px 5px; color: #9aa3b0; background: white; border: 1px solid #e5e7eb; border-radius: 5px; font-size: 8px; }
+.search kbd {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  min-width: 32px; min-height: 26px; padding: 2px 6px; color: #9aa3b0; white-space: nowrap;
+  background: white; border: 1px solid #e5e7eb; border-radius: 5px; font-size: 8px; line-height: 1;
+}
 .nav-title { margin: 21px 10px 8px; color: #9aa4b3; font-size: 8px; font-weight: 700; letter-spacing: .13em; }
 .sidebar nav {
   display: grid; flex: 1 1 auto; min-height: 0; align-content: start; gap: 3px;
