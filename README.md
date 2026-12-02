@@ -2,6 +2,15 @@
 
 Dashboard multi-almacén desarrollado con Python, Gradio y PostgreSQL.
 
+## Interfaz principal
+
+La aplicación y todas sus pantallas se definen en `app.py` mediante componentes
+de Gradio. Los estilos claros del dashboard están en `static/styles.css`.
+
+La carpeta `src/` conserva únicamente la maqueta visual utilizada durante la
+exploración inicial y no forma parte de la aplicación Python ni del despliegue
+final.
+
 ## Ejecución local
 
 1. Crea un entorno virtual e instala dependencias:
