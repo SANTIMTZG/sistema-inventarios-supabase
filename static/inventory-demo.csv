@@ -1,0 +1,7 @@
+SKU,Producto,Categoría,Almacén,Existencia,Costo,Estado
+FER-2048,Taladro modelo X2,Herramientas,Central,4,2480,Crítico
+SEG-1140,Guantes de carnaza,Seguridad,Norte,12,185,Bajo
+PIN-0093,Pintura blanca 19 L,Materiales,Sur,7,1240,Bajo
+ELE-0328,Cable THW calibre 12,Eléctrico,Central,184,22,Disponible
+HER-1082,Juego de llaves 12 pzas.,Herramientas,Norte,68,890,Disponible
+SEG-0451,Casco industrial blanco,Seguridad,Sur,92,340,Disponible

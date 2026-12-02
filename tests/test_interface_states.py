@@ -37,12 +37,15 @@ class InterfaceStateStructureTests(TestCase):
         components = (ROOT / "inventory_ui" / "components.py").read_text(
             encoding="utf-8"
         )
+        tables = (ROOT / "inventory_ui" / "tables.py").read_text(
+            encoding="utf-8"
+        )
         details = (
             ROOT / "inventory_ui" / "views" / "details.py"
         ).read_text(encoding="utf-8")
         auth = (ROOT / "inventory_ui" / "auth.py").read_text(encoding="utf-8")
         self.assertIn("filter_products_with_state", components)
-        self.assertIn("InterfaceState.NO_RESULTS", components)
+        self.assertIn("InterfaceState.NO_RESULTS", tables)
         self.assertIn("InterfaceState.SUCCESS", components)
         self.assertIn("InterfaceState.READ_ONLY", details)
         self.assertIn("InterfaceState.PARTIAL", details)

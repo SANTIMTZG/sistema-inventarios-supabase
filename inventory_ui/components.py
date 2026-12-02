@@ -134,6 +134,8 @@ def sidebar(role: str, name: str, initials: str, choices: list[str]):
 
 
 def inventory_page(role: str):
+    from .tables import managed_inventory_table
+
     title = "Inventario" if role == "Administrador" else "Consulta de existencias"
     if role == "Cliente":
         title = "Catálogo de productos"
@@ -143,50 +145,7 @@ def inventory_page(role: str):
         "Busca, filtra y consulta productos por almacén y estado.",
         "Nuevo producto" if role == "Administrador" else "",
     )
-    with gr.Row(elem_classes=["filter-row"]):
-        search = gr.Textbox(
-            placeholder="Buscar por nombre, SKU o categoría",
-            show_label=False,
-            scale=3,
-        )
-        warehouse = gr.Dropdown(
-            ["Todos", "Central", "Norte", "Sur"], value="Todos", label="Almacén"
-        )
-        status = gr.Dropdown(
-            ["Todos", "Disponible", "Bajo", "Crítico"], value="Todos", label="Estado"
-        )
-    table = gr.Dataframe(
-        value=PRODUCTS,
-        headers=[
-            "SKU",
-            "Producto",
-            "Categoría",
-            "Almacén",
-            "Existencia",
-            "Costo",
-            "Estado",
-        ],
-        interactive=False,
-        elem_classes=["data-table"],
-    )
-    no_results = gr.HTML(
-        state_markup(
-            InterfaceState.NO_RESULTS,
-            context="Inventario · filtros actuales",
-        ),
-        visible=False,
-        elem_classes=["table-state"],
-    )
-    detail = gr.Button(
-        "Ver ficha del producto seleccionado",
-        elem_classes=["detail-trigger"],
-    )
-    for component in (search, warehouse, status):
-        component.change(
-            filter_products_with_state,
-            inputs=[search, warehouse, status],
-            outputs=[table, no_results],
-        )
+    detail = managed_inventory_table(role)
     if role == "Administrador":
         with gr.Accordion("Registrar nuevo producto", open=False):
             with gr.Row():

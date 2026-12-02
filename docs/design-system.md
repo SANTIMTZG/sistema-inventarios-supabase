@@ -126,9 +126,15 @@ Una tarjeta no sustituye un diálogo, menú o alerta.
 - `data-table`: variante predeterminada.
 - `data-table--compact`: auditoría y alta densidad.
 - `data-table--comfortable`: catálogos o lectura prolongada.
+- `managed-data-table`: tabla con orden, paginación, selección y acciones.
 
 Encabezados con fondo sutil, texto secundario y peso semibold. Los estados se
 representan con etiquetas, no solo con color de celda.
+
+Las tablas operativas deben usar el patrón de `inventory_ui/tables.py`:
+encabezado fijo, filtros activos visibles, columnas configurables, acciones
+masivas, menú por registro, exportación y equivalente móvil. La documentación
+completa está en `docs/tables.md`.
 
 ## Formularios
 
