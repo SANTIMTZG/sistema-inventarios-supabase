@@ -4,21 +4,20 @@ Dashboard multi-almacén desarrollado con Python, Gradio, React, FastAPI y Postg
 
 ## Interfaz principal
 
-La página principal utiliza directamente la maqueta original de `src/App.tsx`
-y `src/index.css`. FastAPI sirve el build generado por Vite y expone la API
-JSON. La interfaz académica de Gradio está disponible en `/gradio/`: comparte
-la sesión autenticada, el backend PostgreSQL y los tokens de diseño de Figma.
-Desde el menú de cualquier usuario autenticado, elige **Interfaz Gradio**.
-Incluye un dashboard con datos reales, filtros de inventario y un formulario de
-creación, modificación y eliminación lógica reservado al administrador.
-No es una maqueta ni utiliza los datos estáticos de las pantallas anteriores.
+Gradio es la única interfaz pública, en `/`. El componente personalizado
+`gr.HTML` de `inventory_ui/unified.py` monta el diseño original de Figma,
+compilado desde `src/App.tsx` y `src/index.css`, en un DOM aislado para conservar
+los estilos. Los indicadores del resumen se consultan mediante un callback
+Python de Gradio; las demás operaciones usan la API JSON con la misma sesión.
+La ruta anterior `/gradio/` redirige al dashboard unificado.
 
 ## Arquitectura del frontend
 
 La interfaz y el backend están divididos por responsabilidad:
 
 ```text
-app.py                         # Punto de entrada FastAPI + React
+app.py                         # Punto de entrada FastAPI + Gradio
+inventory_ui/unified.py        # Componente HTML y callback de resumen de Gradio
 inventory_api.py               # API, sesiones y permisos por rol
 inventory_service.py           # Transacciones de inventario
 report_service.py              # Consultas y reportes parametrizados
@@ -73,8 +72,8 @@ arranca la aplicación ASGI con el puerto asignado mediante `PORT`.
    después `uvicorn app:app --host 0.0.0.0 --port $PORT`.
 4. Comprueba `/healthz`; debe responder `{"status":"ok"}`.
 
-`app.py` monta Gradio antes de servir el build de `src/App.tsx` y
-`src/index.css` con `StaticFiles`.
+`app.py` publica los archivos del diseño en `/figma-assets` y monta la
+aplicación Gradio en `/`.
 Las rutas `/api/*` conservan autenticación, roles y transacciones del backend.
 `DATABASE_URL` y `SESSION_SECRET` solo existen en Render y nunca se incorporan
 al bundle del navegador.
