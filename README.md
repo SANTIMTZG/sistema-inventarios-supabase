@@ -1,48 +1,31 @@
 # Sistema de inventarios
 
-Dashboard multi-almacén desarrollado con Python, Gradio y PostgreSQL.
+Dashboard multi-almacén desarrollado con React, FastAPI y PostgreSQL.
 
 ## Interfaz principal
 
-La aplicación y todas sus pantallas se definen en `app.py` mediante componentes
-de Gradio. Los estilos claros del dashboard están en `static/styles.css`.
-
-La carpeta `src/` conserva únicamente la maqueta visual utilizada durante la
-exploración inicial y no forma parte de la aplicación Python ni del despliegue
-final.
+La aplicación de producción utiliza directamente la maqueta original de
+`src/App.tsx` y `src/index.css`. FastAPI expone la API JSON y sirve el build
+estático generado por Vite. No se utilizan componentes visuales de Gradio.
 
 ## Arquitectura del frontend
 
-La interfaz Gradio está dividida por responsabilidad:
+La interfaz y el backend están divididos por responsabilidad:
 
 ```text
-app.py                         # Punto de entrada FastAPI + Gradio
-inventory_ui/
-├── application.py             # Composición y eventos de navegación
-├── auth.py                    # Login y cierre de sesión demostrativos
-├── components.py              # Componentes y páginas compartidas
-├── config.py                  # Menús disponibles por rol
-├── data.py                    # Fixtures visuales que aún no son operativos
-├── feedback.py                # Estados vacío, carga, error y acceso denegado
-└── views/
-    ├── admin.py               # Vistas del administrador
-    ├── worker.py              # Vistas del trabajador
-    └── client.py              # Vistas del cliente
-static/
-├── tokens.css                 # Tokens semánticos del sistema de diseño
-└── styles.css                 # Componentes visuales y responsive
-docs/
-├── design-system.md           # Reglas de uso del sistema visual
-└── navigation.md              # Patrón de navegación global
+app.py                         # Punto de entrada FastAPI + React
+inventory_api.py               # API, sesiones y permisos por rol
+inventory_service.py           # Transacciones de inventario
+report_service.py              # Consultas y reportes parametrizados
+src/
+├── App.tsx                    # Pantallas originales de Figma Make
+├── api.ts                     # Cliente same-origin sin credenciales
+└── index.css                  # Diseño, animaciones y responsive
 ```
 
-La autenticación, la tabla administrada de inventario y el alta de productos
-consumen PostgreSQL mediante `database.py` e `inventory_service.py`. Las
-consultas usan parámetros y la capa visual no recibe credenciales.
-
-El administrador dispone además de la pantalla **Sistema UI**, que funciona
-como catálogo visual de colores, tipografía, espaciado, estados, iconos,
-controles y superficies.
+La autenticación, inventario, movimientos, solicitudes e indicadores consumen
+PostgreSQL mediante consultas parametrizadas. El navegador solo recibe datos
+JSON autorizados para la sesión y nunca recibe `DATABASE_URL`.
 
 ## Ejecución local
 
@@ -52,6 +35,9 @@ controles y superficies.
    python -m venv .venv
    source .venv/bin/activate
    pip install -r requirements.txt
+   corepack enable
+   pnpm install
+   pnpm build
    ```
 
 2. Crea la base de datos y aplica el esquema y los datos iniciales:
@@ -72,7 +58,7 @@ PostgreSQL con datos en memoria.
 ## Despliegue en Render
 
 El archivo `render.yaml` define el servicio web de producción. Render instala
-Gradio 6.33.0, FastAPI, Uvicorn y psycopg, prepara el esquema de PostgreSQL y
+FastAPI, Uvicorn y psycopg, compila React, prepara el esquema de PostgreSQL y
 arranca la aplicación ASGI con el puerto asignado mediante `PORT`.
 
 1. Crea un Blueprint desde este repositorio y usa la rama `main`.
@@ -82,11 +68,10 @@ arranca la aplicación ASGI con el puerto asignado mediante `PORT`.
    después `uvicorn app:app --host 0.0.0.0 --port $PORT`.
 4. Comprueba `/healthz`; debe responder `{"status":"ok"}`.
 
-`app.py` monta Gradio sobre FastAPI con `gr.mount_gradio_app()` y pasa
-explícitamente el contenido de `static/tokens.css`, `static/styles.css` y el
-tema al montaje. Esto es necesario en Gradio 6 porque el montaje vuelve a
-asignar el CSS y el tema del bloque. La misma hoja de estilos cubre el acceso y
-los paneles de Administrador, Trabajador y Cliente.
+`app.py` sirve el build de `src/App.tsx` y `src/index.css` con `StaticFiles`.
+Las rutas `/api/*` conservan autenticación, roles y transacciones del backend.
+`DATABASE_URL` y `SESSION_SECRET` solo existen en Render y nunca se incorporan
+al bundle del navegador.
 
 ## Seguridad y transacciones
 

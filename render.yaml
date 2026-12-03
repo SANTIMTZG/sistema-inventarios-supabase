@@ -3,11 +3,15 @@ services:
     name: sistema-inventarios-supabase
     runtime: python
     plan: free
-    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt && corepack enable && pnpm install --frozen-lockfile && pnpm build
     startCommand: python scripts/setup_database.py && uvicorn app:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips "*"
     healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
+      - key: NODE_VERSION
+        value: 22.23.0
       - key: DATABASE_URL
         sync: false
+      - key: SESSION_SECRET
+        generateValue: true
