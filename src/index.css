@@ -256,9 +256,12 @@ main { min-width: 0; padding: 27px 31px 40px; }
 @keyframes form-in { from { opacity: 0; transform: translateY(-6px); } }
 .quick-form > div { display: grid; grid-template-columns: 1fr 2fr 1fr 1fr; gap: 12px; }
 .quick-form label { display: block; color: #667286; font-size: 8px; font-weight: 600; }
-.quick-form input, .quick-form textarea, .table-tools input {
+.quick-form input, .quick-form select, .quick-form textarea, .table-tools input {
   width: 100%; height: 38px; margin-top: 6px; padding: 0 10px; color: var(--ink); background: #f9fafb; border: 1px solid var(--line); border-radius: 8px; outline: none; font-size: 9px;
 }
+.quick-form select:focus-visible, .quick-form input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.quick-form[aria-label="Editar producto"] h3 { margin: 0 0 14px; font-size: 13px; font-weight: 600; }
+.quick-form[aria-label="Editar producto"] p { margin: 12px 0 0; color: var(--muted); font-size: 9px; }
 .quick-form label > .dashboard-select { margin-top: 6px; }
 .quick-form textarea { height: 65px; padding-top: 10px; resize: vertical; }
 .quick-form footer { display: flex; justify-content: flex-end; gap: 7px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eff1f4; }

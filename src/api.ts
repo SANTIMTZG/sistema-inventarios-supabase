@@ -16,6 +16,21 @@ export type Product = {
   status: string;
 };
 
+export type ProductEdit = {
+  id: number;
+  sku: string;
+  name: string;
+  category_id: number;
+  unit: string;
+  unit_cost: number;
+  minimum_stock: number;
+};
+
+export type ProductEditData = {
+  product: ProductEdit;
+  categories: { id: number; name: string }[];
+};
+
 export type Movement = {
   kind: string;
   folio: string;

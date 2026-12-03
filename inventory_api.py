@@ -19,6 +19,7 @@ from inventory_service import (
     delete_product,
     list_products,
     register_movement,
+    update_product,
 )
 from report_service import movement_trend_chart, warehouse_chart
 
@@ -36,6 +37,15 @@ class ProductPayload(BaseModel):
     name: str
     category: str
     stock: Decimal = Field(ge=0)
+
+
+class ProductEditPayload(BaseModel):
+    sku: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=160)
+    category_id: int = Field(gt=0)
+    unit: str = Field(min_length=1, max_length=30)
+    unit_cost: Decimal = Field(ge=0, max_digits=14, decimal_places=2)
+    minimum_stock: Decimal = Field(ge=0, max_digits=14, decimal_places=2)
 
 
 class MovementPayload(BaseModel):
@@ -177,6 +187,34 @@ def create_product(
     except Exception as error:
         raise _api_error(error) from error
     return {"id": product_id}
+
+
+@router.get("/products/{product_id}/edit")
+def product_for_edit(product_id: int, user: dict[str, Any] = Depends(_roles("Administrador"))):
+    try:
+        with transaction() as connection:
+            row = connection.execute(
+                "SELECT id, sku, name, category_id, unit, unit_cost, minimum_stock FROM product WHERE id = %s AND active = TRUE",
+                (product_id,),
+            ).fetchone()
+            if not row:
+                raise ValidationError("El producto no existe o está inactivo.")
+            categories = connection.execute("SELECT id, name FROM category WHERE active = TRUE ORDER BY name").fetchall()
+    except Exception as error:
+        raise _api_error(error) from error
+    fields = ("id", "sku", "name", "category_id", "unit", "unit_cost", "minimum_stock")
+    return {"product": dict(zip(fields, map(_json_value, row))),
+            "categories": [{"id": item[0], "name": item[1]} for item in categories]}
+
+
+@router.put("/products/{product_id}", status_code=204)
+def edit_product(product_id: int, payload: ProductEditPayload, user: dict[str, Any] = Depends(_roles("Administrador"))):
+    try:
+        update_product(user["id"], product_id, payload.sku, payload.name,
+                       payload.category_id, payload.unit, payload.unit_cost, payload.minimum_stock)
+    except Exception as error:
+        raise _api_error(error) from error
+    return Response(status_code=204)
 
 
 @router.delete("/products/{product_id}", status_code=204)

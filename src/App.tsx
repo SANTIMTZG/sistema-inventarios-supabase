@@ -6,6 +6,7 @@ import {
   type MaterialRequest,
   type Movement,
   type Product,
+  type ProductEditData,
   type SessionUser,
 } from "./api";
 
@@ -238,6 +239,8 @@ function InventoryPage({ role }: { role: Role }) {
   const [page, setPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
   const [productRows, setProductRows] = useState<Product[]>([]);
+  const [editing, setEditing] = useState<ProductEditData | null>(null);
+  const [editBusy, setEditBusy] = useState(false);
   const [draft, setDraft] = useState({ sku: "", name: "", category: "Herramientas", stock: "" });
   const [message, setMessage] = useState("");
   const filtered = productRows.filter((item) => (warehouse === "Todos los almacenes" || item.warehouse === warehouse) && (stockStatus === "Todos los estados" || item.status === stockStatus));
@@ -293,21 +296,61 @@ function InventoryPage({ role }: { role: Role }) {
     }
   };
 
+  const openEdit = async (product: Product) => {
+    setEditBusy(true);
+    setMessage("");
+    setShowForm(false);
+    try {
+      setEditing(await api<ProductEditData>(`/products/${product.id}/edit`));
+    } catch (error) {
+      setMessage(error instanceof ApiError ? error.message : "No fue posible cargar el producto.");
+    } finally { setEditBusy(false); }
+  };
+
+  const saveEdit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!editing) return;
+    setEditBusy(true);
+    setMessage("");
+    try {
+      const { id, ...payload } = editing.product;
+      await api(`/products/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+      setEditing(null);
+      await refreshProducts();
+      setMessage("Producto actualizado correctamente.");
+    } catch (error) {
+      setMessage(error instanceof ApiError ? error.message : "No fue posible actualizar el producto.");
+    } finally { setEditBusy(false); }
+  };
+
   return (
     <div className="module-page">
       <PageHeading
         title={role === "Cliente" ? "Catálogo de productos" : role === "Trabajador" ? "Consulta de existencias" : "Inventario"}
         description={role === "Cliente" ? "Explora los productos disponibles y agrégalos a una nueva solicitud." : role === "Trabajador" ? "Consulta existencias y ubicaciones para realizar tus operaciones." : "Consulta y administra las existencias de todos tus almacenes."}
         action={role === "Administrador" ? "Nuevo producto" : undefined}
-        onAction={() => setShowForm(!showForm)}
+        onAction={() => { setEditing(null); setShowForm(!showForm); }}
         eyebrow={role === "Cliente" ? "CATÁLOGO DISPONIBLE" : "GESTIÓN DE INVENTARIO"}
       />
       {message && <div className={message.includes("correctamente") ? "inline-message success" : "inline-message"}><span>{message}</span><button onClick={() => setMessage("")}>×</button></div>}
+      {editing && <form className="card quick-form" onSubmit={saveEdit} aria-label="Editar producto">
+        <h3>Editar producto</h3>
+        <div>
+          <label>SKU<input required maxLength={40} value={editing.product.sku} onChange={(e) => setEditing({ ...editing, product: { ...editing.product, sku: e.target.value } })} /></label>
+          <label>Nombre del producto<input required maxLength={160} value={editing.product.name} onChange={(e) => setEditing({ ...editing, product: { ...editing.product, name: e.target.value } })} /></label>
+          <label>Categoría<select required value={editing.product.category_id} onChange={(e) => setEditing({ ...editing, product: { ...editing.product, category_id: Number(e.target.value) } })}>{editing.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+          <label>Unidad<input required maxLength={30} value={editing.product.unit} onChange={(e) => setEditing({ ...editing, product: { ...editing.product, unit: e.target.value } })} /></label>
+          <label>Costo unitario<input required type="number" min="0" step="0.01" value={editing.product.unit_cost} onChange={(e) => setEditing({ ...editing, product: { ...editing.product, unit_cost: Number(e.target.value) } })} /></label>
+          <label>Stock mínimo<input required type="number" min="0" step="0.01" value={editing.product.minimum_stock} onChange={(e) => setEditing({ ...editing, product: { ...editing.product, minimum_stock: Number(e.target.value) } })} /></label>
+        </div>
+        <p>Las existencias se modifican desde Movimientos.</p>
+        <footer><button type="button" disabled={editBusy} onClick={() => setEditing(null)}>Cancelar</button><button type="submit" disabled={editBusy}>Guardar cambios</button></footer>
+      </form>}
       {showForm && <form className="card quick-form" onSubmit={addProduct}><div><label>SKU<input value={draft.sku} onChange={(event) => setDraft({ ...draft, sku: event.target.value })} placeholder="Ej. FER-2049" /></label><label>Nombre del producto<input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Descripción del producto" /></label><label>Categoría<DashboardSelect value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} options={["Herramientas", "Seguridad", "Materiales"]} /></label><label>Stock inicial<input value={draft.stock} onChange={(event) => setDraft({ ...draft, stock: event.target.value })} type="number" min="0" placeholder="0" /></label></div><footer><button type="button" onClick={() => setShowForm(false)}>Cancelar</button><button type="submit">Guardar producto</button></footer></form>}
       <section className="card table-card">
         <div className="table-tools"><label><Icon name="search" size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nombre, SKU o categoría..." /></label><DashboardSelect value={warehouse} onChange={(event) => setWarehouse(event.target.value)} options={["Todos los almacenes", "Central", "Norte", "Sur"]} /><DashboardSelect value={stockStatus} onChange={(event) => setStockStatus(event.target.value)} options={["Todos los estados", "Disponible", "Bajo", "Agotado"]} /></div>
         <div className="table-wrap"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Almacén</th><th>Existencia</th>{role !== "Cliente" && <th>Costo unitario</th>}<th>Estado</th><th /></tr></thead><tbody>
-          {visibleRows.map((product, index) => <tr key={`${product.id}-${product.warehouse}`}><td><div className="table-product"><span className={`product-icon p-${index % 3}`}>{product.name.slice(0, 2).toUpperCase()}</span><div><strong>{product.name}</strong><small>{product.sku}</small></div></div></td><td>{product.category}</td><td>{product.warehouse}</td><td><strong>{product.quantity}</strong> {product.unit}</td>{role !== "Cliente" && <td>{new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(product.unit_cost)}</td>}<td><b className={`table-status ${product.status.toLowerCase()}`}>{product.status}</b></td><td>{role === "Administrador" ? <button className="delete-button" onClick={() => { if (window.confirm(`¿Desactivar ${product.name} en todos los almacenes?`)) void removeProduct(product); }}>Eliminar</button> : role === "Cliente" ? <button className="request-item-button">Solicitar</button> : <button className="location-button">Ubicar</button>}</td></tr>)}
+          {visibleRows.map((product, index) => <tr key={`${product.id}-${product.warehouse}`}><td><div className="table-product"><span className={`product-icon p-${index % 3}`}>{product.name.slice(0, 2).toUpperCase()}</span><div><strong>{product.name}</strong><small>{product.sku}</small></div></div></td><td>{product.category}</td><td>{product.warehouse}</td><td><strong>{product.quantity}</strong> {product.unit}</td>{role !== "Cliente" && <td>{new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(product.unit_cost)}</td>}<td><b className={`table-status ${product.status.toLowerCase()}`}>{product.status}</b></td><td>{role === "Administrador" ? <div className="row-actions"><button disabled={editBusy} onClick={() => void openEdit(product)}>Editar</button><button className="delete-button" onClick={() => { if (window.confirm(`¿Desactivar ${product.name} en todos los almacenes?`)) void removeProduct(product); }}>Eliminar</button></div> : role === "Cliente" ? <button className="request-item-button">Solicitar</button> : <button className="location-button">Ubicar</button>}</td></tr>)}
         </tbody></table></div>
         <footer className="table-footer"><span>Mostrando {visibleRows.length} de {filtered.length} existencias consultadas{productRows.length === 500 ? " (límite 500; usa búsqueda)" : ""}</span><div><button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Anterior</button><b>{Math.min(page, pageCount)} / {pageCount}</b><button disabled={page >= pageCount} onClick={() => setPage((p) => p + 1)}>Siguiente</button></div></footer>
       </section>
