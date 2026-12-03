@@ -164,7 +164,7 @@ SELECT
     CASE n % 3 WHEN 0 THEN 'product' WHEN 1 THEN 'inventory_movement' ELSE 'material_request' END,
     n,
     jsonb_build_object('seed', true, 'secuencia', n),
-    NOW() - make_interval(minutes => n)
+    NOW() - make_interval(mins => n)
 FROM generate_series(1, 300) n;
 
 COMMIT;

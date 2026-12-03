@@ -1,4 +1,8 @@
-# figma-make-app
+# Almacén · Python / Gradio
+
+**Production interface:** `app.py` mounts `inventory_ui/unified.py` at `/`. Its custom HTML component uses `static/native_dashboard.js`, `static/dashboard_design.css` and `static/native_dashboard.css`. It does not mount React or require a Vite build. Python routes are in `inventory_api.py` and the inventory services use PostgreSQL. Verify with the Python unit tests before deploying. Use the files under `src/` only as the historical Figma export/reference, not as the production implementation.
+
+## Historical Figma reference
 
 React + Vite + Tailwind CSS project running inside Figma Make.
 
