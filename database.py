@@ -78,25 +78,42 @@ def health_check() -> dict[str, Any]:
 
 def authenticate_user(email: str, password: str) -> dict[str, str] | None:
     """Authenticate using a parameterized query when PostgreSQL is configured."""
+    try:
+        import bcrypt
+    except ImportError as error:
+        raise DatabaseUnavailable(
+            "bcrypt no está instalado. Ejecuta pip install -r requirements.txt."
+        ) from error
+
     with transaction() as connection:
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT u.id, u.full_name, r.name
+                SELECT u.id, u.full_name, r.name, u.password_hash
                 FROM app_user AS u
                 JOIN role AS r ON r.id = u.role_id
                 WHERE u.email = %s
                   AND u.active = TRUE
-                  AND u.password_hash = crypt(%s, u.password_hash)
                 LIMIT 1
                 """,
-                (email, password),
+                (email,),
             )
             row = cursor.fetchone()
-            if row:
+            password_matches = bool(
+                row
+                and bcrypt.checkpw(
+                    password.encode("utf-8"),
+                    row[3].encode("utf-8"),
+                )
+            )
+            if password_matches:
                 cursor.execute(
                     "UPDATE app_user SET last_login_at = NOW() WHERE id = %s",
                     (row[0],),
                 )
 
-    return {"id": str(row[0]), "name": row[1], "role": row[2]} if row else None
+    return (
+        {"id": str(row[0]), "name": row[1], "role": row[2]}
+        if password_matches
+        else None
+    )

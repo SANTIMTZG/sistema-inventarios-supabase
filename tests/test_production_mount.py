@@ -51,4 +51,5 @@ class ProductionMountTests(TestCase):
         self.assertIn("fastapi", requirements)
         self.assertIn("uvicorn", requirements)
         self.assertIn("itsdangerous", requirements)
+        self.assertIn("bcrypt", requirements)
         self.assertNotIn("gradio", requirements)
