@@ -154,9 +154,9 @@ function Sidebar({ role, user, active, setActive, onLogout }: { role: Role; user
       <label className="search"><Icon name="search" size={15} /><input aria-label="Buscar" placeholder="Buscar..." /><kbd>⌘ K</kbd></label>
       <p className="nav-title">MENÚ PRINCIPAL</p>
       <nav>
-        {content.menu.map(([label, icon, count]) => (
+        {content.menu.map(([label, icon]) => (
           <button key={label} className={active === label ? "active" : ""} onClick={() => setActive(label)}>
-            <Icon name={icon} size={17} /><span>{label}</span>{count && <b>{count}</b>}
+            <Icon name={icon} size={17} /><span>{label}</span>
           </button>
         ))}
       </nav>
@@ -469,8 +469,9 @@ function SettingsPage({ role }: { role: Role }) {
   return <div className="module-page"><PageHeading title="Configuración" description="Personaliza la experiencia y las preferencias de tu cuenta." eyebrow="PREFERENCIAS DEL SISTEMA" /><section className="settings-layout"><nav className="card settings-nav"><button className="active">General</button><button>Notificaciones</button><button>Seguridad</button>{role === "Administrador" && <><button>Reglas de inventario</button><button>Integraciones</button></>}</nav><form className="card settings-form"><header><p>CONFIGURACIÓN GENERAL</p><h3>Preferencias de visualización</h3></header><label>Idioma<DashboardSelect options={["Español", "English"]} /></label><label>Zona horaria<DashboardSelect options={["Ciudad de México (GMT-6)", "Bogotá (GMT-5)"]} /></label><label>Formato de fecha<DashboardSelect options={["DD / MM / AAAA", "MM / DD / AAAA"]} /></label><div className="settings-switches"><label className="toggle-row"><span><strong>Vista compacta</strong><small>Reduce el espacio vertical de tablas y listas</small></span><input type="checkbox" /></label><label className="toggle-row"><span><strong>Confirmar operaciones críticas</strong><small>Solicita confirmación antes de eliminar o ajustar</small></span><input type="checkbox" defaultChecked /></label></div><footer><button type="button">Guardar preferencias</button></footer></form></section></div>;
 }
 
-function ClientOverview({ onNavigate }: { onNavigate: (page: string) => void }) {
-  return <><section className="client-order card"><div><p> SOLICITUD EN CURSO</p><h2>Pedido #P-1092</h2><span>Tu pedido está siendo preparado en el Almacén Central.</span><div className="order-timeline"><b className="done">Solicitud</b><b className="done">Aprobación</b><b className="active">Preparación</b><b>Entrega</b></div></div><div className="order-percentage"><strong>72%</strong><span>completado</span></div></section><section className="bottom-grid"><article className="card list-card"><header className="card-header"><div><p>CATÁLOGO</p><h2>Categorías destacadas</h2></div><button onClick={() => onNavigate("Productos")}>Ver productos <Icon name="chevron" size={13} /></button></header>{[["HE", "Herramientas eléctricas", "84 productos", "blue"], ["SE", "Seguridad industrial", "126 productos", "green"], ["MA", "Materiales y consumibles", "218 productos", "orange"]].map(([code, name, detail, tone]) => <div className="movement-row" key={code}><span className={`movement-icon ${tone}`}>{code}</span><div className="item-copy"><strong>{name}</strong><small>{detail} disponibles</small></div><Icon name="chevron" size={13} /></div>)}</article><article className="card list-card"><header className="card-header"><div><p>ACTIVIDAD</p><h2>Solicitudes recientes</h2></div><button onClick={() => onNavigate("Solicitudes")}>Ver todas <Icon name="chevron" size={13} /></button></header>{[["#P-1092", "12 artículos", "En preparación", "bajo"], ["#P-1084", "8 artículos", "Entregado", "disponible"], ["#P-1069", "5 artículos", "Entregado", "disponible"]].map(([folio, items, status, tone]) => <div className="movement-row" key={folio}><span className="movement-icon blue">P</span><div className="item-copy"><strong>{folio}</strong><small>{items}</small></div><b className={`table-status ${tone}`}>{status}</b></div>)}</article></section></>;
+function ClientOverview({ onNavigate, requests }: { onNavigate: (page: string) => void; requests: MaterialRequest[] }) {
+  const current = requests.find((r) => !["ENTREGADA", "CANCELADA"].includes(r.status));
+  return <><section className="client-order card"><div><p>SOLICITUD EN CURSO</p><h2>{current?.folio ?? "Sin solicitudes activas"}</h2><span>{current ? `${current.status} · ${current.warehouse} · ${current.quantity} unidades` : "No hay solicitudes pendientes de completar."}</span></div></section><section className="bottom-grid"><article className="card list-card"><header className="card-header"><div><p>CATÁLOGO</p><h2>Productos disponibles</h2></div><button onClick={() => onNavigate("Productos")}>Ver productos <Icon name="chevron" size={13} /></button></header></article><article className="card list-card"><header className="card-header"><div><p>ACTIVIDAD</p><h2>Solicitudes recientes</h2></div><button onClick={() => onNavigate("Solicitudes")}>Ver todas <Icon name="chevron" size={13} /></button></header>{requests.slice(0, 3).map((r) => <div className="movement-row" key={r.id}><span className="movement-icon blue">P</span><div className="item-copy"><strong>{r.folio}</strong><small>{r.items} artículos</small></div><b className={`table-status ${r.status === "ENTREGADA" ? "disponible" : "bajo"}`}>{r.status}</b></div>)}</article></section></>;
 }
 
 function CatalogManagementPage() {
@@ -511,7 +512,20 @@ function GenericPage({ page }: { page: string }) {
   return <div className="module-page"><PageHeading title={page} description={isReport ? "Analiza y exporta información clave para la toma de decisiones." : "Administra la información maestra y la configuración del sistema."} action={isReport ? "Exportar reporte" : `Nuevo registro`} /><section className="catalog-grid">{cards.map(([name, detail, note], index) => <article className="card catalog-card" key={name}><span className={`catalog-icon c-${index}`}><Icon name={isReport ? "chart" : index === 3 ? "box" : "tag"} /></span><div><h3>{name}</h3><p>{detail}</p><small>{note}</small></div><button><Icon name="chevron" size={15} /></button></article>)}</section>{isReport && <section className="card report-preview"><header className="card-header"><div><p>RESUMEN MENSUAL</p><h2>Distribución de inventario</h2></div><button>Descargar CSV</button></header><div className="report-bars">{[["Central", 78], ["Norte", 64], ["Sur", 46]].map(([name, value]) => <div key={name}><span>{name}</span><i><em style={{ width: `${value}%` }} /></i><b>{value}%</b></div>)}</div></section>}</div>;
 }
 
-function Chart() {
+function Chart({ trend }: { trend: DashboardData["trend"] }) {
+  const now = new Date();
+  const months = Array.from({ length: 6 }, (_, index) => new Date(now.getFullYear(), now.getMonth() - 5 + index, 1));
+  const key = (month: Date) => `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
+  const values = months.map((month) => {
+    const rows = trend.filter((row) => row.date.slice(0, 7) === key(month));
+    return ["ENTRADA", "SALIDA"].map((kind) => rows.filter((row) => row.kind === kind).reduce((sum, row) => sum + Number(row.quantity), 0));
+  });
+  const maximum = Math.max(1, ...values.flat());
+  const step = Math.max(1, Math.ceil(maximum / 4));
+  const ceiling = step * 4;
+  const points = (series: number) => values.map((value, index) => `${index * 152} ${235 - value[series] / ceiling * 220}`);
+  const primary = points(0);
+  const secondary = points(1);
   return (
     <section className="card chart-card">
       <header className="card-header">
@@ -519,29 +533,29 @@ function Chart() {
         <div className="legend"><span><i className="dot blue" />Entradas</span><span><i className="dot gray" />Salidas</span></div>
       </header>
       <div className="chart">
-        <div className="y-axis"><span>1,200</span><span>900</span><span>600</span><span>300</span><span>0</span></div>
+        <div className="y-axis">{[4, 3, 2, 1, 0].map((n) => <span key={n}>{(step * n).toLocaleString("es-MX")}</span>)}</div>
         <svg viewBox="0 0 760 265" role="img" aria-label="Movimientos mensuales de inventario">
           <defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#2e6bdc" stopOpacity=".2" /><stop offset="1" stopColor="#2e6bdc" stopOpacity="0" /></linearGradient></defs>
           <g className="grid"><path d="M0 15H760M0 70H760M0 125H760M0 180H760M0 235H760" /></g>
-          <path className="area" d="M0 195C60 190 105 170 155 176S250 112 320 132s120 5 165-35 115-20 155-4 73-50 120-39v181H0Z" />
-          <path className="primary-line" d="M0 195C60 190 105 170 155 176S250 112 320 132s120 5 165-35 115-20 155-4 73-50 120-39" />
-          <path className="secondary-line" d="M0 211c82-7 113-19 170-14s94-40 155-31 107-30 169-21 102-28 158-18 72-15 108-13" />
-          <circle className="chart-point" cx="640" cy="93" r="6" />
+          <path className="area" d={`M${primary.join(" L")} L760 235 L0 235 Z`} />
+          <path className="primary-line" d={`M${primary.join(" L")}`} />
+          <path className="secondary-line" d={`M${secondary.join(" L")}`} />
+          {values.map(([entries, exits], index) => <circle key={key(months[index])} className="chart-point" cx={index * 152} cy={235 - entries / ceiling * 220} r="4"><title>{key(months[index])}: {entries} entradas, {exits} salidas (unidades)</title></circle>)}
         </svg>
-        <div className="x-axis"><span>Ene</span><span>Mar</span><span>May</span><span>Jul</span><span>Sep</span><span>Nov</span></div>
+        <div className="x-axis">{months.map((month) => <span key={key(month)}>{month.toLocaleDateString("es-MX", { month: "short", year: "2-digit" })}</span>)}</div>
       </div>
     </section>
   );
 }
 
-function Warehouses({ rows }: { rows: DashboardData["warehouses"] }) {
-  const maximum = Math.max(...rows.map((row) => row.units), 1);
-  const values = rows.map((row) => [row.name, `${row.units.toLocaleString("es-MX")} unidades`, Math.round((row.units / maximum) * 100)] as const);
-  const occupation = values.length ? Math.round(values.reduce((total, row) => total + row[2], 0) / values.length) : 0;
+function Warehouses({ rows, onManage }: { rows: DashboardData["warehouses"]; onManage: () => void }) {
+  const total = rows.reduce((sum, row) => sum + row.units, 0);
+  const values = rows.map((row) => [row.name, `${row.units.toLocaleString("es-MX")} unidades`, total ? Math.round((row.units / total) * 100) : 0] as const);
+  const occupation = values.length ? Math.max(...values.map((row) => row[2])) : 0;
   return (
     <section className="card warehouse-card">
-      <header className="card-header"><div><p>CAPACIDAD</p><h2>Almacenes</h2></div><button>Administrar</button></header>
-      <div className="warehouse-ring"><div><strong>{occupation}%</strong><span>ocupación relativa</span></div></div>
+      <header className="card-header"><div><p>DISTRIBUCIÓN DE EXISTENCIAS</p><h2>Almacenes</h2></div><button onClick={onManage}>Administrar</button></header>
+      <div className="warehouse-ring" style={{ background: `conic-gradient(var(--blue) 0 ${occupation}%, #edf0f4 ${occupation}%)` }}><div><strong>{occupation}%</strong><span>mayor participación</span></div></div>
       {values.map(([name, units, value]) => <div className="warehouse" key={name}><div><strong>{name}</strong><span>{units}</span></div><b>{value}%</b><i><em style={{ width: `${value}%` }} /></i></div>)}
     </section>
   );
@@ -551,6 +565,9 @@ function App() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [dashboardError, setDashboardError] = useState("");
+  const [dashboardLoading, setDashboardLoading] = useState(false);
+  const [clientRequests, setClientRequests] = useState<MaterialRequest[] | null>(null);
   const [active, setActive] = useState("Resumen");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const role: Role = user?.role ?? "Administrador";
@@ -566,13 +583,20 @@ function App() {
       .finally(() => setSessionChecked(true));
   }, []);
 
-  useEffect(() => {
-    if (!user) {
-      setDashboard(null);
-      return;
+  const refreshDashboard = async () => {
+    setDashboardLoading(true);
+    setDashboardError("");
+    try {
+      if (user?.role === "Cliente") setClientRequests(await api<MaterialRequest[]>("/requests"));
+      else setDashboard(await api<DashboardData>("/dashboard"));
     }
-    api<DashboardData>("/dashboard").then(setDashboard).catch(() => setDashboard(null));
-  }, [user]);
+    catch { setDashboard(null); setClientRequests(null); setDashboardError("No se pudieron consultar los indicadores. Intenta actualizar."); }
+    finally { setDashboardLoading(false); }
+  };
+  useEffect(() => {
+    if (!user) { setDashboard(null); setClientRequests(null); return; }
+    if (["Resumen", "Mi jornada", "Mi resumen"].includes(active)) void refreshDashboard();
+  }, [user, active]);
 
   if (!sessionChecked) return null;
 
@@ -585,12 +609,12 @@ function App() {
   const movementPages = ["Movimientos", "Entradas", "Salidas", "Transferencias"];
   const isDashboard = dashboardPages.includes(active);
   const indicators = dashboard?.indicators;
-  const metrics = indicators ? [
+  const metrics = role === "Cliente" ? [["Mis solicitudes", clientRequests?.length ?? "—", "", "Consultadas"], ["Enviadas", clientRequests?.filter((r) => r.status === "ENVIADA").length ?? "—", "", "Pendientes"], ["Entregadas", clientRequests?.filter((r) => r.status === "ENTREGADA").length ?? "—", "", "Finalizadas"], ["Canceladas", clientRequests?.filter((r) => r.status === "CANCELADA").length ?? "—", "", "Canceladas"]] : indicators ? [
     ["Valor del inventario", new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(indicators.inventory_value), "Actual", "en todos los almacenes"],
     ["Unidades disponibles", indicators.available_units.toLocaleString("es-MX"), "En línea", `${dashboard?.warehouses.length ?? 0} almacenes`],
     ["Movimientos hoy", indicators.movements_today.toLocaleString("es-MX"), "Hoy", "operaciones confirmadas"],
     ["Stock crítico", indicators.low_stock.toLocaleString("es-MX"), "Atención", "requieren seguimiento"],
-  ] : content.metrics;
+  ] : [["Valor del inventario", "—", "", "Sin datos"], ["Unidades disponibles", "—", "", "Sin datos"], ["Movimientos hoy", "—", "", "Sin datos"], ["Stock crítico", "—", "", "Sin datos"]];
   const stockRows = (dashboard?.low_stock ?? []).map((item) => {
     const maximum = Math.max(item.minimum, 1);
     return [
@@ -625,14 +649,15 @@ function App() {
           <div className="top-actions">
             <button className="icon-button" aria-label="Buscar"><Icon name="search" size={18} /></button>
             <div className="notification-wrap">
-              <button className="icon-button notification" aria-label="Notificaciones" onClick={() => setNotificationsOpen(!notificationsOpen)}><Icon name="bell" size={18} /><i>3</i></button>
-              {notificationsOpen && <div className="notification-panel"><header><div><strong>Notificaciones</strong><span>3 nuevas</span></div><button onClick={() => setNotificationsOpen(false)}>×</button></header><article><i className="alert-dot amber" /><div><strong>Stock crítico</strong><p>Taladro modelo X2 llegó a 4 unidades.</p><span>Hace 8 minutos</span></div></article><article><i className="alert-dot green" /><div><strong>Entrada completada</strong><p>La compra OC-10928 fue registrada.</p><span>Hace 24 minutos</span></div></article><article><i className="alert-dot blue" /><div><strong>Transferencia recibida</strong><p>El almacén Sur recibió 36 unidades.</p><span>Hace 41 minutos</span></div></article><footer>Marcar todas como leídas</footer></div>}
+              <button className="icon-button notification" aria-label="Notificaciones" onClick={() => setNotificationsOpen(!notificationsOpen)}><Icon name="bell" size={18} />{role !== "Cliente" && !!indicators?.low_stock && <i>{indicators.low_stock}</i>}</button>
+              {notificationsOpen && <div className="notification-panel"><header><div><strong>Alertas de inventario</strong><span>{role === "Cliente" ? "Sin alertas disponibles" : indicators ? `${indicators.low_stock} existencias bajo mínimo` : "Sin datos"}</span></div><button onClick={() => setNotificationsOpen(false)}>×</button></header>{role !== "Cliente" && dashboard?.low_stock.map((item) => <article key={`${item.sku}-${item.warehouse}`}><i className="alert-dot amber" /><div><strong>Stock bajo</strong><p>{item.name} · {item.warehouse}</p><span>{item.quantity} de {item.minimum} unidades mínimas</span></div></article>)}</div>}
             </div>
             <button className="create-button" onClick={() => setActive(role === "Cliente" ? "Solicitudes" : "Movimientos")}><Icon name="plus" size={17} /> {role === "Cliente" ? "Nueva solicitud" : "Nuevo movimiento"}</button>
           </div>
         </header>
 
         {isDashboard && <>
+          <div className="card-header" style={{ marginBottom: 10 }}><span role="status">{dashboardLoading ? "Actualizando indicadores…" : dashboardError || "Indicadores de Supabase"}</span><button onClick={() => void refreshDashboard()} disabled={dashboardLoading}>Actualizar indicadores</button></div>
           <section className="metrics">
             {metrics.map(([label, value, trend, note], index) => (
               <article key={label} className="metric">
@@ -641,10 +666,10 @@ function App() {
               </article>
             ))}
           </section>
-          {role === "Cliente" ? <ClientOverview onNavigate={setActive} /> : <><section className="main-grid"><Chart /><Warehouses rows={dashboard?.warehouses ?? []} /></section>
+          {role === "Cliente" ? clientRequests && <ClientOverview onNavigate={setActive} requests={clientRequests} /> : <>{dashboard && <section className="main-grid"><Chart trend={dashboard.trend} /><Warehouses rows={dashboard.warehouses} onManage={() => setActive(role === "Administrador" ? "Catálogos" : "Existencias")} /></section>}
           <section className="bottom-grid">
             <article className="card list-card">
-              <header className="card-header"><div><p>ALERTAS</p><h2>Stock bajo</h2></div><button onClick={() => setActive(role === "Cliente" ? "Productos" : role === "Trabajador" ? "Existencias" : "Inventario")}>Ver catálogo <Icon name="chevron" size={13} /></button></header>
+              <header className="card-header"><div><p>ALERTAS</p><h2>Stock bajo</h2></div><button onClick={() => setActive(role === "Trabajador" ? "Existencias" : "Inventario")}>Ver catálogo <Icon name="chevron" size={13} /></button></header>
               {stockRows.map(([initials, name, sku, amount, max, width], index) => (
                 <div className="stock-row" key={name}>
                   <span className={`product-icon p-${index}`}>{initials}</span><div className="item-copy"><strong>{name}</strong><small>{sku}</small></div>
@@ -654,7 +679,7 @@ function App() {
               ))}
             </article>
             <article className="card list-card">
-              <header className="card-header"><div><p>EN TIEMPO REAL</p><h2>Movimientos recientes</h2></div><button onClick={() => setActive(role === "Cliente" ? "Historial" : role === "Trabajador" ? "Entradas" : "Movimientos")}>Ver todos <Icon name="chevron" size={13} /></button></header>
+              <header className="card-header"><div><p>ÚLTIMOS REGISTROS</p><h2>Movimientos recientes</h2></div><button onClick={() => setActive(role === "Trabajador" ? "Entradas" : "Movimientos")}>Ver todos <Icon name="chevron" size={13} /></button></header>
               {movementRows.map(([letter, name, folio, amount, time, tone]) => (
                 <div className="movement-row" key={folio}>
                   <span className={`movement-icon ${tone}`}>{letter}</span><div className="item-copy"><strong>{name}</strong><small>{folio}</small></div>
