@@ -130,6 +130,12 @@ CREATE TABLE IF NOT EXISTS material_request_item (
     UNIQUE (request_id, product_id)
 );
 
+-- Reservations created by the new workflow are tracked separately from legacy approvals.
+ALTER TABLE material_request ADD COLUMN IF NOT EXISTS stock_reserved BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE material_request_item ADD COLUMN IF NOT EXISTS negotiated_unit_cost NUMERIC(14,2)
+    CHECK (negotiated_unit_cost IS NULL OR negotiated_unit_cost >= 0);
+ALTER TABLE app_user ADD COLUMN IF NOT EXISTS preferences JSONB NOT NULL DEFAULT '{}'::jsonb;
+
 CREATE TABLE IF NOT EXISTS incident (
     id BIGSERIAL PRIMARY KEY,
     folio VARCHAR(30) NOT NULL UNIQUE,

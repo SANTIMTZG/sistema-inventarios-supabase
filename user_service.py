@@ -49,3 +49,17 @@ def create_user(actor_id: int, name: str, email: str, role: str, warehouse: str 
             user_id = cursor.fetchone()[0]
             cursor.execute("INSERT INTO audit_log (user_id, action, entity, entity_id) VALUES (%s, 'CREAR', 'app_user', %s)", (actor_id, user_id))
             return user_id
+
+
+def change_password(actor_id: int, current: str, replacement: str):
+    if len(replacement) < 12 or len(replacement.encode("utf-8")) > 72 or len(current.encode("utf-8")) > 72:
+        raise ValidationError("La nueva contraseña requiere entre 12 caracteres y 72 bytes.")
+    with transaction() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT password_hash FROM app_user WHERE id = %s AND active FOR UPDATE", (actor_id,))
+            row = cursor.fetchone()
+            if not row or not bcrypt.checkpw(current.encode("utf-8"), row[0].encode("utf-8")):
+                raise ValidationError("La contraseña actual es incorrecta.")
+            digest = bcrypt.hashpw(replacement.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+            cursor.execute("UPDATE app_user SET password_hash = %s, updated_at = NOW() WHERE id = %s", (digest, actor_id))
+            cursor.execute("INSERT INTO audit_log (user_id, action, entity, entity_id) VALUES (%s, 'CAMBIAR_CONTRASENA', 'app_user', %s)", (actor_id, actor_id))

@@ -396,6 +396,47 @@ def transfer_inventory(
             )
 
 
+def _reserve_request_items(cursor: Any, request_id: int, warehouse_id: int) -> None:
+    """Reserve the request using locked balances; leave unrelated reservations untouched."""
+    cursor.execute(
+        """
+        SELECT ri.product_id, ri.quantity,
+               COALESCE(b.quantity, 0), COALESCE(b.reserved_quantity, 0)
+        FROM material_request_item ri
+        JOIN inventory_balance b
+          ON b.product_id = ri.product_id AND b.warehouse_id = %s
+        WHERE ri.request_id = %s
+        ORDER BY ri.product_id
+        FOR UPDATE OF b
+        """,
+        (warehouse_id, request_id),
+    )
+    items = cursor.fetchall()
+    cursor.execute(
+        "SELECT COUNT(*) FROM material_request_item WHERE request_id = %s",
+        (request_id,),
+    )
+    if not items or len(items) != cursor.fetchone()[0]:
+        raise ValidationError(
+            "Uno o más productos no tienen existencias en el almacén."
+        )
+    for product_id, requested, quantity, reserved in items:
+        if quantity - reserved < requested:
+            raise ValidationError(
+                f"Existencia insuficiente para el producto {product_id}."
+            )
+    for product_id, requested, _quantity, _reserved in items:
+        cursor.execute(
+            """
+            UPDATE inventory_balance
+            SET reserved_quantity = reserved_quantity + %s,
+                updated_at = NOW()
+            WHERE warehouse_id = %s AND product_id = %s
+            """,
+            (requested, warehouse_id, product_id),
+        )
+
+
 def approve_material_request(
     actor_id: int,
     request_id: int,
@@ -403,9 +444,14 @@ def approve_material_request(
     """Transaction process 2: lock, validate and approve one request."""
     with transaction("REPEATABLE READ") as connection:
         with connection.cursor() as cursor:
-            _require_role(cursor, actor_id, ("Administrador", "Trabajador"))
+            _require_role(cursor, actor_id, ("Administrador",))
             cursor.execute(
-                "SELECT status FROM material_request WHERE id = %s FOR UPDATE",
+                """
+                SELECT status, warehouse_id
+                FROM material_request
+                WHERE id = %s
+                FOR UPDATE
+                """,
                 (request_id,),
             )
             row = cursor.fetchone()
@@ -415,10 +461,12 @@ def approve_material_request(
                 raise ValidationError(
                     "Solo pueden aprobarse solicitudes enviadas."
                 )
+            _reserve_request_items(cursor, request_id, row[1])
             cursor.execute(
                 "CALL sp_approve_request(%s, %s)",
                 (request_id, actor_id),
             )
+            cursor.execute("UPDATE material_request SET stock_reserved=TRUE WHERE id=%s", (request_id,))
             cursor.execute(
                 """
                 INSERT INTO audit_log (user_id, action, entity, entity_id)
@@ -426,6 +474,214 @@ def approve_material_request(
                 """,
                 (actor_id, request_id),
             )
+
+
+def fulfill_material_request(actor_id: int, request_id: int) -> None:
+    """Atomically deliver one approved request and deduct its reserved stock."""
+    with transaction("SERIALIZABLE") as connection:
+        with connection.cursor() as cursor:
+            _require_role(cursor, actor_id, ("Administrador", "Trabajador"))
+            cursor.execute(
+                """
+                SELECT status, warehouse_id, folio, stock_reserved
+                FROM material_request
+                WHERE id = %s
+                FOR UPDATE
+                """,
+                (request_id,),
+            )
+            request_row = cursor.fetchone()
+            if not request_row:
+                raise ValidationError("La solicitud no existe.")
+            if request_row[0] not in {"APROBADA", "PREPARACION"}:
+                raise ValidationError(
+                    "Solo pueden entregarse solicitudes aprobadas."
+                )
+            if not request_row[3]:
+                _reserve_request_items(cursor, request_id, request_row[1])
+            cursor.execute(
+                """
+                SELECT ri.id, ri.product_id, ri.quantity,
+                       COALESCE(ri.negotiated_unit_cost, p.unit_cost),
+                       COALESCE(b.quantity, 0), COALESCE(b.reserved_quantity, 0)
+                FROM material_request_item ri
+                JOIN product p ON p.id = ri.product_id
+                JOIN inventory_balance b
+                  ON b.product_id = ri.product_id AND b.warehouse_id = %s
+                WHERE ri.request_id = %s
+                ORDER BY ri.product_id
+                FOR UPDATE OF b
+                """,
+                (request_row[1], request_id),
+            )
+            items = cursor.fetchall()
+            cursor.execute(
+                "SELECT COUNT(*) FROM material_request_item WHERE request_id = %s",
+                (request_id,),
+            )
+            if not items or len(items) != cursor.fetchone()[0]:
+                raise ValidationError(
+                    "Uno o más productos ya no tienen existencias en el almacén."
+                )
+            for _item_id, product_id, requested, _cost, quantity, reserved in items:
+                if quantity < requested or reserved < requested:
+                    raise ValidationError(
+                        f"La reserva del producto {product_id} ya no está disponible."
+                    )
+            cursor.execute(
+                """
+                INSERT INTO inventory_movement
+                    (folio, kind, source_warehouse_id, created_by, notes, confirmed_at)
+                VALUES (%s, 'SALIDA', %s, %s, %s, NOW())
+                RETURNING id
+                """,
+                (
+                    f"OUT-{request_row[2]}",
+                    request_row[1],
+                    actor_id,
+                    f"Entrega de solicitud {request_row[2]}",
+                ),
+            )
+            movement_id = cursor.fetchone()[0]
+            for item_id, product_id, requested, unit_cost, _quantity, _reserved in items:
+                cursor.execute(
+                    """
+                    INSERT INTO inventory_movement_item
+                        (movement_id, product_id, quantity, unit_cost)
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    (movement_id, product_id, requested, unit_cost),
+                )
+                cursor.execute(
+                    """
+                    UPDATE inventory_balance
+                    SET quantity = quantity - %s,
+                        reserved_quantity = reserved_quantity - %s,
+                        updated_at = NOW()
+                    WHERE warehouse_id = %s AND product_id = %s
+                    """,
+                    (requested, requested, request_row[1], product_id),
+                )
+                cursor.execute(
+                    """
+                    UPDATE material_request_item
+                    SET supplied_quantity = quantity
+                    WHERE id = %s
+                    """,
+                    (item_id,),
+                )
+            cursor.execute(
+                """
+                UPDATE material_request
+                SET status = 'ENTREGADA', stock_reserved=FALSE, updated_at = NOW()
+                WHERE id = %s
+                """,
+                (request_id,),
+            )
+            cursor.execute(
+                """
+                INSERT INTO audit_log (user_id, action, entity, entity_id, details)
+                VALUES (%s, 'ENTREGAR', 'material_request', %s,
+                        jsonb_build_object('movimiento', %s::bigint))
+                """,
+                (actor_id, request_id, movement_id),
+            )
+
+
+def start_material_request(actor_id: int, request_id: int) -> None:
+    """Move an approved request into warehouse preparation."""
+    with transaction("REPEATABLE READ") as connection:
+        with connection.cursor() as cursor:
+            _require_role(cursor, actor_id, ("Administrador", "Trabajador"))
+            cursor.execute("SELECT status, warehouse_id, stock_reserved FROM material_request WHERE id=%s FOR UPDATE", (request_id,))
+            row = cursor.fetchone()
+            if not row or row[0] != "APROBADA":
+                raise ValidationError("Solo pueden prepararse solicitudes aprobadas.")
+            if not row[2]:
+                _reserve_request_items(cursor, request_id, row[1])
+            cursor.execute(
+                """
+                UPDATE material_request
+                SET status = 'PREPARACION', stock_reserved=TRUE, updated_at = NOW()
+                WHERE id = %s AND status = 'APROBADA'
+                """,
+                (request_id,),
+            )
+            if cursor.rowcount != 1:
+                raise ValidationError(
+                    "Solo pueden prepararse solicitudes aprobadas."
+                )
+            cursor.execute(
+                """
+                INSERT INTO audit_log (user_id, action, entity, entity_id)
+                VALUES (%s, 'PREPARAR', 'material_request', %s)
+                """,
+                (actor_id, request_id),
+            )
+
+
+def cancel_material_request(
+    actor_id: int,
+    request_id: int,
+    reason: str,
+    *, own_pending: bool = False, warehouse_rejection: bool = False,
+) -> None:
+    """Cancel one request and release any inventory reservation."""
+    normalized_reason = (reason or "").strip()
+    if not normalized_reason:
+        raise ValidationError("Indica el motivo de la cancelación.")
+    with transaction("REPEATABLE READ") as connection:
+        with connection.cursor() as cursor:
+            _require_role(
+                cursor,
+                actor_id,
+                ("Administrador", "Trabajador", "Cliente"),
+            )
+            cursor.execute(
+                """
+                SELECT status, warehouse_id, stock_reserved, requested_by
+                FROM material_request
+                WHERE id = %s
+                FOR UPDATE
+                """,
+                (request_id,),
+            )
+            row = cursor.fetchone()
+            if not row:
+                raise ValidationError("La solicitud no existe.")
+            if own_pending and (row[0] != "ENVIADA" or row[3] != actor_id):
+                raise AuthorizationError("Solo puedes cancelar tus solicitudes pendientes.")
+            if warehouse_rejection and row[0] not in {"APROBADA", "PREPARACION"}:
+                raise ValidationError("Solo pueden reportarse faltantes de solicitudes aprobadas.")
+            if row[0] in {"ENTREGADA", "CANCELADA"}:
+                raise ValidationError("La solicitud ya está cerrada.")
+            if row[2]:
+                cursor.execute(
+                    """
+                    SELECT product_id, quantity
+                    FROM material_request_item
+                    WHERE request_id = %s
+                    ORDER BY product_id
+                    """,
+                    (request_id,),
+                )
+                for product_id, quantity in cursor.fetchall():
+                    cursor.execute(
+                        """
+                        UPDATE inventory_balance
+                        SET reserved_quantity = reserved_quantity - %s,
+                            updated_at = NOW()
+                        WHERE warehouse_id = %s AND product_id = %s
+                        """,
+                        (quantity, row[1], product_id),
+                    )
+            cursor.execute(
+                "CALL sp_cancel_request(%s, %s, %s)",
+                (request_id, actor_id, normalized_reason),
+            )
+            cursor.execute("UPDATE material_request SET stock_reserved=FALSE WHERE id=%s", (request_id,))
+
+
 
 
 def dashboard_indicators() -> dict[str, Any]:

@@ -12,24 +12,24 @@ class ProductionMountTests(TestCase):
             "FastAPI(",
             "SessionMiddleware",
             "app.include_router(router)",
-            'app.mount("/figma-assets", StaticFiles(',
             'os.getenv("PORT", "7860")',
             "uvicorn.run(",
         ):
             self.assertIn(symbol, source)
         self.assertIn('path="/"', source)
-        self.assertIn("build_unified_app(DIST_DIR)", source)
+        self.assertIn("build_unified_app()", source)
         self.assertIn("css=UNIFIED_CSS", source)
-        self.assertLess(source.index('app.mount("/figma-assets"'), source.index("gr.mount_gradio_app"))
+        self.assertNotIn('app.mount("/figma-assets"', source)
 
-    def test_react_design_remains_the_production_interface(self):
-        app = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")
-        css = (ROOT / "src" / "index.css").read_text(encoding="utf-8")
-        self.assertIn('className="app-shell"', app)
-        self.assertIn('className="login-page"', app)
+    def test_gradio_owns_the_production_interface(self):
+        app = (ROOT / "static" / "native_dashboard.js").read_text(encoding="utf-8")
+        css = (ROOT / "static" / "dashboard_design.css").read_text(encoding="utf-8")
+        self.assertIn('class="app-shell"', app)
+        self.assertIn('class="login-page"', app)
         self.assertIn("@media (max-width: 720px)", css)
         self.assertIn("linear-gradient(145deg", css)
-        self.assertIn('api<SessionUser>("/auth/login"', app)
+        self.assertIn('/auth/login', app)
+        self.assertNotIn('ReactDOM', app)
 
     def test_api_preserves_database_auth_and_role_checks(self):
         source = (ROOT / "inventory_api.py").read_text(encoding="utf-8")
@@ -39,10 +39,10 @@ class ProductionMountTests(TestCase):
         self.assertIn("register_movement(", source)
         self.assertNotIn("DATABASE_URL", (ROOT / "src" / "api.ts").read_text())
 
-    def test_render_builds_react_and_preserves_database_url(self):
+    def test_render_builds_python_and_preserves_database_url(self):
         blueprint = (ROOT / "render.yaml").read_text(encoding="utf-8")
         self.assertIn("runtime: python", blueprint)
-        self.assertIn("pnpm build", blueprint)
+        self.assertNotIn("pnpm build", blueprint)
         self.assertIn("uvicorn app:app", blueprint)
         self.assertIn("python scripts/setup_database.py", blueprint)
         self.assertIn("DATABASE_URL", blueprint)
