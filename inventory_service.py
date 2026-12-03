@@ -225,6 +225,9 @@ def update_product(
     with transaction() as connection:
         with connection.cursor() as cursor:
             _require_role(cursor, actor_id, ("Administrador",))
+            cursor.execute("SELECT id FROM category WHERE id = %s AND active = TRUE", (payload["category_id"],))
+            if not cursor.fetchone():
+                raise ValidationError("Selecciona una categoría activa.")
             cursor.execute(
                 """
                 UPDATE product
