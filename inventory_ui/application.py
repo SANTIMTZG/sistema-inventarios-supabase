@@ -44,7 +44,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 STYLE_SOURCE = (BASE_DIR / "static" / "styles.css").read_text(encoding="utf-8")
 FONT_IMPORT, STYLE_BODY = STYLE_SOURCE.split("\n", 1)
 TOKENS = (BASE_DIR / "static" / "tokens.css").read_text(encoding="utf-8")
-CSS = f"{FONT_IMPORT}\n{TOKENS}\n{STYLE_BODY}"
+DESIGN_SYSTEM_CSS = f"{FONT_IMPORT}\n{TOKENS}\n{STYLE_BODY}"
+DESIGN_SYSTEM_THEME = gr.themes.Base(
+    primary_hue="blue",
+    neutral_hue="slate",
+)
 
 
 def logout_and_hide_confirmation():
@@ -72,11 +76,15 @@ def deep_navigation_updates(
     )
 
 
-def build_app() -> gr.Blocks:
+def build_app(
+    *,
+    css: str = DESIGN_SYSTEM_CSS,
+    theme=DESIGN_SYSTEM_THEME,
+) -> gr.Blocks:
     with gr.Blocks(
         title="Almacén · Sistema de inventarios",
-        css=CSS,
-        theme=gr.themes.Base(primary_hue="blue", neutral_hue="slate"),
+        css=css,
+        theme=theme,
     ) as app:
         current_user_id = gr.State(None)
         with gr.Group(visible=True, elem_classes=["login-screen"]) as login_view:

@@ -16,7 +16,7 @@ final.
 La interfaz Gradio está dividida por responsabilidad:
 
 ```text
-app.py                         # Punto de entrada
+app.py                         # Punto de entrada FastAPI + Gradio
 inventory_ui/
 ├── application.py             # Composición y eventos de navegación
 ├── auth.py                    # Login y cierre de sesión demostrativos
@@ -68,6 +68,25 @@ controles y superficies.
 
 Sin `DATABASE_URL`, la aplicación muestra un error de conexión y no sustituye
 PostgreSQL con datos en memoria.
+
+## Despliegue en Render
+
+El archivo `render.yaml` define el servicio web de producción. Render instala
+Gradio 6.33.0, FastAPI, Uvicorn y psycopg, prepara el esquema de PostgreSQL y
+arranca la aplicación ASGI con el puerto asignado mediante `PORT`.
+
+1. Crea un Blueprint desde este repositorio y usa la rama `main`.
+2. Configura `DATABASE_URL` como variable secreta en el panel de Render. No
+   guardes la URL ni las credenciales en Git.
+3. Despliega el servicio. Render ejecutará la preparación de la base de datos y
+   después `uvicorn app:app --host 0.0.0.0 --port $PORT`.
+4. Comprueba `/healthz`; debe responder `{"status":"ok"}`.
+
+`app.py` monta Gradio sobre FastAPI con `gr.mount_gradio_app()` y pasa
+explícitamente el contenido de `static/tokens.css`, `static/styles.css` y el
+tema al montaje. Esto es necesario en Gradio 6 porque el montaje vuelve a
+asignar el CSS y el tema del bloque. La misma hoja de estilos cubre el acceso y
+los paneles de Administrador, Trabajador y Cliente.
 
 ## Seguridad y transacciones
 
