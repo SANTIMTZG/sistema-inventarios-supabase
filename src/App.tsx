@@ -8,6 +8,7 @@ import {
   type Product,
   type ProductEditData,
   type SessionUser,
+  type UserAccount,
 } from "./api";
 
 type Role = "Administrador" | "Trabajador" | "Cliente";
@@ -445,35 +446,41 @@ function MovementsPage({ title = "Movimientos" }: { title?: string }) {
 }
 
 function UsersPage() {
-  const initialUsers = [
-    ["LH", "Lucía Herrera", "admin@almacen.com", "Administrador", "Todos los almacenes", "Activo"],
-    ["DS", "Diego Santos", "operador@almacen.com", "Trabajador", "Central", "Activo"],
-    ["AT", "Ana Torres", "ana.torres@almacen.com", "Trabajador", "Norte", "Activo"],
-    ["SM", "Sofía Moreno", "cliente@almacen.com", "Cliente", "Acceso externo", "Activo"],
-    ["CM", "Carlos Méndez", "carlos@almacen.com", "Trabajador", "Sur", "Suspendido"],
-  ];
-  const [users, setUsers] = useState(initialUsers);
+  const [users, setUsers] = useState<UserAccount[]>([]);
   const [showForm, setShowForm] = useState(false);
-  const [draft, setDraft] = useState({ name: "", email: "", role: "Trabajador", warehouse: "Central" });
+  const initialDraft = { name: "", email: "", role: "Trabajador", warehouse: "Central", password: "" };
+  const [draft, setDraft] = useState(initialDraft);
   const [message, setMessage] = useState("");
-  const addUser = (event: FormEvent) => {
+  const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState("Todos los roles");
+  const [statusFilter, setStatusFilter] = useState("Todos los estados");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const filtered = users.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(query.toLowerCase()) && (roleFilter === "Todos los roles" || u.role === roleFilter) && (statusFilter === "Todos los estados" || u.active === (statusFilter === "Activo")));
+  const refresh = async () => {
+    setLoading(true);
+    try { setUsers(await api<UserAccount[]>("/users")); }
+    catch (error) { setMessage(error instanceof ApiError ? error.message : "No fue posible consultar los usuarios."); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { void refresh(); }, []);
+  const addUser = async (event: FormEvent) => {
     event.preventDefault();
-    if (!draft.name.trim() || !draft.email.includes("@")) {
-      setMessage("Ingresa un nombre y correo electrónico válidos.");
-      return;
-    }
-    const initials = draft.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-    setUsers((current) => [[initials, draft.name, draft.email, draft.role, draft.role === "Cliente" ? "Acceso externo" : draft.warehouse, "Activo"], ...current]);
-    setDraft({ name: "", email: "", role: "Trabajador", warehouse: "Central" });
-    setShowForm(false);
-    setMessage("Usuario creado y permisos asignados.");
+    setBusy(true); setMessage("");
+    try {
+      await api("/users", { method: "POST", body: JSON.stringify({ ...draft, warehouse: draft.role === "Trabajador" ? draft.warehouse : null }) });
+      setDraft(initialDraft); setShowForm(false);
+      setMessage("Usuario creado correctamente.");
+      await refresh();
+    } catch (error) { setMessage(error instanceof ApiError ? error.message : "No fue posible crear el usuario."); }
+    finally { setBusy(false); }
   };
   return <div className="module-page">
     <PageHeading title="Usuarios y permisos" description="Administra cuentas, roles y el alcance de acceso al sistema." action="Nuevo usuario" onAction={() => setShowForm(!showForm)} />
-    <section className="permission-strip"><div><strong>3</strong><span>Administradores</span></div><div><strong>18</strong><span>Trabajadores</span></div><div><strong>126</strong><span>Clientes</span></div><div><strong>5</strong><span>Roles configurados</span></div></section>
+    <section className="permission-strip">{[["Administrador", "Administradores"], ["Trabajador", "Trabajadores"], ["Cliente", "Clientes"]].map(([role, label]) => <div key={role}><strong>{loading ? "—" : users.filter((u) => u.role === role && u.active).length}</strong><span>{label} activos</span></div>)}<div><strong>{loading ? "—" : users.filter((u) => !u.active).length}</strong><span>Suspendidos</span></div></section>
     {message && <div className={message.startsWith("Usuario creado") ? "inline-message success" : "inline-message"}><span>{message}</span><button onClick={() => setMessage("")}>×</button></div>}
-    {showForm && <form className="card quick-form" onSubmit={addUser}><div><label>Nombre completo<input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Nombre del usuario" /></label><label>Correo electrónico<input value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} type="email" placeholder="correo@empresa.com" /></label><label>Rol<DashboardSelect value={draft.role} onChange={(event) => setDraft({ ...draft, role: event.target.value })} options={["Administrador", "Trabajador", "Cliente"]} /></label><label>Almacén<DashboardSelect value={draft.warehouse} onChange={(event) => setDraft({ ...draft, warehouse: event.target.value })} options={["Central", "Norte", "Sur"]} /></label></div><footer><button type="button" onClick={() => setShowForm(false)}>Cancelar</button><button type="submit">Crear usuario</button></footer></form>}
-    <section className="card table-card"><div className="table-tools"><label><Icon name="search" size={15} /><input placeholder="Buscar usuario por nombre o correo..." /></label><DashboardSelect options={["Todos los roles", "Administrador", "Trabajador", "Cliente"]} /><DashboardSelect options={["Todos los estados", "Activo", "Suspendido"]} /></div><div className="table-wrap"><table><thead><tr><th>Usuario</th><th>Rol</th><th>Alcance</th><th>Estado</th><th>Último acceso</th><th /></tr></thead><tbody>{users.map(([initials, name, email, role, scope, status], index) => <tr key={email}><td><div className="table-product"><span className={`user-avatar u-${index % 3}`}>{initials}</span><div><strong>{name}</strong><small>{email}</small></div></div></td><td><b className="role-badge">{role}</b></td><td>{scope}</td><td><b className={`table-status ${status === "Activo" ? "disponible" : "crítico"}`}>{status}</b></td><td>{index < 2 ? "Hoy, 10:42" : "11 nov, 16:20"}</td><td><button className="delete-button" onClick={() => setUsers((current) => current.filter((item) => item[2] !== email))}>Eliminar</button></td></tr>)}</tbody></table></div></section>
+    {showForm && <form className="card quick-form" onSubmit={addUser}><div><label>Nombre completo<input required maxLength={160} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Nombre del usuario" /></label><label>Correo electrónico<input required maxLength={180} value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} type="email" placeholder="correo@empresa.com" /></label><label>Rol<DashboardSelect value={draft.role} onChange={(event) => setDraft({ ...draft, role: event.target.value })} options={["Administrador", "Trabajador", "Cliente"]} /></label>{draft.role === "Trabajador" && <label>Almacén asignado<DashboardSelect value={draft.warehouse} onChange={(event) => setDraft({ ...draft, warehouse: event.target.value })} options={["Central", "Norte", "Sur"]} /></label>}<label>Contraseña inicial<input required minLength={12} maxLength={72} type="password" autoComplete="new-password" value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} placeholder="Mínimo 12 caracteres" /></label></div><footer><button type="button" disabled={busy} onClick={() => { setShowForm(false); setDraft(initialDraft); }}>Cancelar</button><button type="submit" disabled={busy}>Crear usuario</button></footer></form>}
+    <section className="card table-card"><div className="table-tools"><label><Icon name="search" size={15} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar usuario por nombre o correo..." /></label><DashboardSelect value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} options={["Todos los roles", "Administrador", "Trabajador", "Cliente"]} /><DashboardSelect value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={["Todos los estados", "Activo", "Suspendido"]} /></div><div className="table-wrap"><table><thead><tr><th>Usuario</th><th>Rol</th><th>Almacén asignado</th><th>Estado</th><th>Último acceso</th></tr></thead><tbody>{filtered.map((u, index) => <tr key={u.id}><td><div className="table-product"><span className={`user-avatar u-${index % 3}`}>{u.name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase()}</span><div><strong>{u.name}</strong><small>{u.email}</small></div></div></td><td><b className="role-badge">{u.role}</b></td><td>{u.warehouse ?? (u.role === "Administrador" ? "General" : "—")}</td><td><b className={`table-status ${u.active ? "disponible" : "crítico"}`}>{u.active ? "Activo" : "Suspendido"}</b></td><td>{u.last_login_at ? new Date(u.last_login_at).toLocaleString("es-MX") : "Sin acceso"}</td></tr>)}</tbody></table></div><footer className="table-footer">{loading ? "Consultando usuarios…" : `${filtered.length} de ${users.length} cuentas`}</footer></section>
   </div>;
 }
 

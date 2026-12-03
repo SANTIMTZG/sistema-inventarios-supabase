@@ -22,6 +22,7 @@ from inventory_service import (
     update_product,
 )
 from report_service import movement_trend_chart, warehouse_chart
+from user_service import create_user, list_users
 
 
 router = APIRouter(prefix="/api")
@@ -30,6 +31,14 @@ router = APIRouter(prefix="/api")
 class LoginPayload(BaseModel):
     email: str
     password: str
+
+
+class UserPayload(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    email: str = Field(min_length=1, max_length=180)
+    role: Literal["Administrador", "Trabajador", "Cliente"]
+    warehouse: str | None = None
+    password: str = Field(min_length=12, max_length=72)
 
 
 class ProductPayload(BaseModel):
@@ -124,6 +133,26 @@ def me(user: dict[str, Any] = Depends(_user)):
 def logout(request: Request):
     request.session.clear()
     return Response(status_code=204)
+
+
+@router.get("/users")
+def users(user: dict[str, Any] = Depends(_roles("Administrador"))):
+    try:
+        rows = list_users(user["id"])
+    except Exception as error:
+        raise _api_error(error) from error
+    fields = ("id", "name", "email", "role", "warehouse", "active", "last_login_at")
+    return [dict(zip(fields, map(_json_value, row))) for row in rows]
+
+
+@router.post("/users", status_code=201)
+def register_user(payload: UserPayload, user: dict[str, Any] = Depends(_roles("Administrador"))):
+    try:
+        return {"id": create_user(user["id"], payload.name, payload.email, payload.role, payload.warehouse, payload.password)}
+    except Exception as error:
+        if getattr(error, "sqlstate", None) == "23505":
+            raise HTTPException(status_code=409, detail="Ya existe una cuenta con ese correo.") from error
+        raise _api_error(error) from error
 
 
 @router.get("/products")

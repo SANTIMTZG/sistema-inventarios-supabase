@@ -16,6 +16,16 @@ export type Product = {
   status: string;
 };
 
+export type UserAccount = {
+  id: number;
+  name: string;
+  email: string;
+  role: SessionUser["role"];
+  warehouse: string | null;
+  active: boolean;
+  last_login_at: string | null;
+};
+
 export type ProductEdit = {
   id: number;
   sku: string;
