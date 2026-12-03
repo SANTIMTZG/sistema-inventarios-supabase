@@ -293,7 +293,7 @@ def dashboard(user: dict[str, Any] = Depends(_user)):
     try:
         indicators = dashboard_indicators()
         warehouses = warehouse_chart()
-        trend = movement_trend_chart(180)
+        trend = movement_trend_chart(365)
         with transaction() as connection:
             low_stock = connection.execute(
                 """
