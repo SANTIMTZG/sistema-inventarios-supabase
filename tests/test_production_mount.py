@@ -17,7 +17,10 @@ class ProductionMountTests(TestCase):
             "uvicorn.run(",
         ):
             self.assertIn(symbol, source)
-        self.assertNotIn("gradio", source.lower())
+        self.assertIn('path="/gradio"', source)
+        self.assertIn("auth_dependency=academic_identity", source)
+        self.assertIn("css=ACADEMIC_CSS", source)
+        self.assertLess(source.index("gr.mount_gradio_app"), source.index('app.mount("/", StaticFiles('))
 
     def test_react_design_remains_the_production_interface(self):
         app = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")
@@ -46,10 +49,10 @@ class ProductionMountTests(TestCase):
         self.assertIn("SESSION_SECRET", blueprint)
         self.assertIn("generateValue: true", blueprint)
 
-    def test_asgi_dependencies_do_not_ship_gradio(self):
+    def test_asgi_dependencies_include_gradio(self):
         requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
         self.assertIn("fastapi", requirements)
         self.assertIn("uvicorn", requirements)
         self.assertIn("itsdangerous", requirements)
         self.assertIn("bcrypt", requirements)
-        self.assertNotIn("gradio", requirements)
+        self.assertIn("gradio==6.33.0", requirements)

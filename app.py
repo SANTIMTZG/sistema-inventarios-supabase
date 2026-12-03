@@ -1,4 +1,4 @@
-"""FastAPI production entry point for the React inventory application."""
+"""FastAPI entry point for the original React and the academic Gradio interfaces."""
 
 from __future__ import annotations
 
@@ -7,11 +7,14 @@ import secrets
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI
+import gradio as gr
+from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from inventory_api import router
+from inventory_ui.academic import ACADEMIC_CSS, ACADEMIC_THEME, build_academic_app
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -36,6 +39,31 @@ app.include_router(router)
 @app.get("/healthz", include_in_schema=False)
 def healthz():
     return {"status": "ok"}
+
+
+def academic_identity(request: Request) -> str | None:
+    """Use the same signed, HttpOnly session as the original Figma interface."""
+    user = request.session.get("user")
+    if not isinstance(user, dict) or not user.get("id"):
+        return None
+    return str(user["id"])
+
+
+@app.get("/gradio", include_in_schema=False)
+def academic_entry(request: Request):
+    return RedirectResponse("/gradio/" if academic_identity(request) else "/")
+
+
+# Register the Gradio mount before the catch-all React static route.
+app = gr.mount_gradio_app(
+    app,
+    build_academic_app(),
+    path="/gradio",
+    auth_dependency=academic_identity,
+    css=ACADEMIC_CSS,
+    theme=ACADEMIC_THEME,
+    show_error=False,
+)
 
 
 if DIST_DIR.is_dir():

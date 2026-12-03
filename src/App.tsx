@@ -162,6 +162,7 @@ function Sidebar({ role, user, active, setActive, onLogout }: { role: Role; user
       </nav>
       <div className="sidebar-bottom">
         <button className="settings" onClick={() => setActive("Configuración")}><Icon name="settings" size={17} /> Configuración</button>
+        <button className="settings" onClick={() => window.location.assign("/gradio")}><Icon name="grid" size={17} /> Interfaz Gradio</button>
         <div className="profile">
           <span>{initials}</span>
           <div><strong>{user.name}</strong><small>{role}</small></div>

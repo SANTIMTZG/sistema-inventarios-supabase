@@ -1,12 +1,17 @@
 # Sistema de inventarios
 
-Dashboard multi-almacén desarrollado con React, FastAPI y PostgreSQL.
+Dashboard multi-almacén desarrollado con Python, Gradio, React, FastAPI y PostgreSQL.
 
 ## Interfaz principal
 
-La aplicación de producción utiliza directamente la maqueta original de
-`src/App.tsx` y `src/index.css`. FastAPI expone la API JSON y sirve el build
-estático generado por Vite. No se utilizan componentes visuales de Gradio.
+La página principal utiliza directamente la maqueta original de `src/App.tsx`
+y `src/index.css`. FastAPI sirve el build generado por Vite y expone la API
+JSON. La interfaz académica de Gradio está disponible en `/gradio/`: comparte
+la sesión autenticada, el backend PostgreSQL y los tokens de diseño de Figma.
+Desde el menú de cualquier usuario autenticado, elige **Interfaz Gradio**.
+Incluye un dashboard con datos reales, filtros de inventario y un formulario de
+creación, modificación y eliminación lógica reservado al administrador.
+No es una maqueta ni utiliza los datos estáticos de las pantallas anteriores.
 
 ## Arquitectura del frontend
 
@@ -58,7 +63,7 @@ PostgreSQL con datos en memoria.
 ## Despliegue en Render
 
 El archivo `render.yaml` define el servicio web de producción. Render instala
-FastAPI, Uvicorn y psycopg, compila React, prepara el esquema de PostgreSQL y
+FastAPI, Uvicorn, Gradio y psycopg, compila React, prepara el esquema de PostgreSQL y
 arranca la aplicación ASGI con el puerto asignado mediante `PORT`.
 
 1. Crea un Blueprint desde este repositorio y usa la rama `main`.
@@ -68,7 +73,8 @@ arranca la aplicación ASGI con el puerto asignado mediante `PORT`.
    después `uvicorn app:app --host 0.0.0.0 --port $PORT`.
 4. Comprueba `/healthz`; debe responder `{"status":"ok"}`.
 
-`app.py` sirve el build de `src/App.tsx` y `src/index.css` con `StaticFiles`.
+`app.py` monta Gradio antes de servir el build de `src/App.tsx` y
+`src/index.css` con `StaticFiles`.
 Las rutas `/api/*` conservan autenticación, roles y transacciones del backend.
 `DATABASE_URL` y `SESSION_SECRET` solo existen en Render y nunca se incorporan
 al bundle del navegador.
