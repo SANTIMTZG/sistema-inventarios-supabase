@@ -86,10 +86,21 @@ export class ApiError extends Error {
   }
 }
 
+type SummaryLoader = (kind: "dashboard" | "requests" | "products", query?: string) => Promise<unknown>;
+let summaryLoader: SummaryLoader | undefined;
+export function setSummaryLoader(loader: SummaryLoader) { summaryLoader = loader; }
+
 export async function api<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
+  if (summaryLoader && (!init.method || init.method === "GET") && (path === "/dashboard" || path === "/requests")) {
+    return await summaryLoader(path === "/dashboard" ? "dashboard" : "requests") as T;
+  }
+  if (summaryLoader && (!init.method || init.method === "GET") && (path === "/products" || path.startsWith("/products?search="))) {
+    const query = new URLSearchParams(path.split("?")[1] || "").get("search") || "";
+    return await summaryLoader("products", query) as T;
+  }
   const response = await fetch(`/api${path}`, {
     credentials: "same-origin",
     ...init,

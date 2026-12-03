@@ -6,21 +6,21 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class ProductionMountTests(TestCase):
-    def test_fastapi_serves_the_original_react_build(self):
+    def test_fastapi_mounts_the_single_gradio_dashboard(self):
         source = (ROOT / "app.py").read_text(encoding="utf-8")
         for symbol in (
             "FastAPI(",
             "SessionMiddleware",
             "app.include_router(router)",
-            'app.mount("/", StaticFiles(',
+            'app.mount("/figma-assets", StaticFiles(',
             'os.getenv("PORT", "7860")',
             "uvicorn.run(",
         ):
             self.assertIn(symbol, source)
-        self.assertIn('path="/gradio"', source)
-        self.assertIn("auth_dependency=academic_identity", source)
-        self.assertIn("css=ACADEMIC_CSS", source)
-        self.assertLess(source.index("gr.mount_gradio_app"), source.index('app.mount("/", StaticFiles('))
+        self.assertIn('path="/"', source)
+        self.assertIn("build_unified_app(DIST_DIR)", source)
+        self.assertIn("css=UNIFIED_CSS", source)
+        self.assertLess(source.index('app.mount("/figma-assets"'), source.index("gr.mount_gradio_app"))
 
     def test_react_design_remains_the_production_interface(self):
         app = (ROOT / "src" / "App.tsx").read_text(encoding="utf-8")

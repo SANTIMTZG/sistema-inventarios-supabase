@@ -21,6 +21,7 @@ type IconName =
   | "file"
   | "settings"
   | "search"
+  | "calendar"
   | "bell"
   | "plus"
   | "chevron";
@@ -35,6 +36,7 @@ const paths: Record<IconName, React.ReactNode> = {
   file: <><path d="M6 2h9l5 5v15H6Z" /><path d="M14 2v6h6" /><path d="M9 13h6M9 17h6" /></>,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.94 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.57 15 1.7 1.7 0 0 0 3 14H3v-4h.08A1.7 1.7 0 0 0 4.6 8.94a1.7 1.7 0 0 0-.34-1.88L4.2 7l2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.57 1.7 1.7 0 0 0 10 3V3h4v.08A1.7 1.7 0 0 0 15.06 4.6a1.7 1.7 0 0 0 1.88-.34L17 4.2 19.83 7l-.06.06a1.7 1.7 0 0 0-.34 1.88A1.7 1.7 0 0 0 21 10h.08v4H21a1.7 1.7 0 0 0-1.6 1Z" /></>,
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4M17 3v4M3 10h18" /></>,
   bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></>,
   plus: <><path d="M12 5v14M5 12h14" /></>,
   chevron: <path d="m9 18 6-6-6-6" />,
@@ -68,7 +70,7 @@ function DashboardSelect({
 
   useEffect(() => {
     const closeOutside = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      if (rootRef.current && !event.composedPath().includes(rootRef.current)) setOpen(false);
     };
     document.addEventListener("pointerdown", closeOutside);
     return () => document.removeEventListener("pointerdown", closeOutside);
@@ -145,14 +147,14 @@ const roleContent: Record<Role, { name: string; initials: string; eyebrow: strin
   },
 };
 
-function Sidebar({ role, user, active, setActive, onLogout }: { role: Role; user: SessionUser; active: string; setActive: (page: string) => void; onLogout: () => void }) {
+function Sidebar({ role, user, active, setActive, onLogout, onSearch }: { role: Role; user: SessionUser; active: string; setActive: (page: string) => void; onLogout: () => void; onSearch: () => void }) {
   const content = roleContent[role];
   const initials = user.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
 
   return (
     <aside className="sidebar">
       <div className="logo"><span>A</span><div><strong>Almacén</strong><small>Control de inventario</small></div></div>
-      <label className="search"><Icon name="search" size={15} /><input aria-label="Buscar" placeholder="Buscar..." /><kbd>⌘ K</kbd></label>
+      <button className="search global-search-trigger" onClick={onSearch} aria-label="Abrir búsqueda global"><Icon name="search" size={15} /><span>Buscar...</span><kbd>Ctrl K</kbd></button>
       <p className="nav-title">MENÚ PRINCIPAL</p>
       <nav>
         {content.menu.map(([label, icon]) => (
@@ -163,7 +165,6 @@ function Sidebar({ role, user, active, setActive, onLogout }: { role: Role; user
       </nav>
       <div className="sidebar-bottom">
         <button className="settings" onClick={() => setActive("Configuración")}><Icon name="settings" size={17} /> Configuración</button>
-        <button className="settings" onClick={() => window.location.assign("/gradio")}><Icon name="grid" size={17} /> Interfaz Gradio</button>
         <div className="profile">
           <span>{initials}</span>
           <div><strong>{user.name}</strong><small>{role}</small></div>
@@ -232,8 +233,8 @@ function PageHeading({ title, description, action, onAction, eyebrow = "GESTIÓN
   return <div className="module-heading"><div><p>{eyebrow}</p><h2>{title}</h2><span>{description}</span></div>{action && <button onClick={onAction}><Icon name="plus" size={16} />{action}</button>}</div>;
 }
 
-function InventoryPage({ role }: { role: Role }) {
-  const [query, setQuery] = useState("");
+function InventoryPage({ role, initialQuery = "" }: { role: Role; initialQuery?: string }) {
+  const [query, setQuery] = useState(initialQuery);
   const [warehouse, setWarehouse] = useState("Todos los almacenes");
   const [stockStatus, setStockStatus] = useState("Todos los estados");
   const [page, setPage] = useState(1);
@@ -358,6 +359,35 @@ function InventoryPage({ role }: { role: Role }) {
   );
 }
 
+function DateFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const outside = (event: PointerEvent) => { if (root.current && !event.composedPath().includes(root.current)) setOpen(false); };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, []);
+  const [month, setMonth] = useState(() => new Date(`${value || mexicoDate(new Date())}T12:00:00`));
+  const start = new Date(month.getFullYear(), month.getMonth(), 1);
+  const days = Array.from({ length: 42 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), i + 1 - start.getDay(), 12));
+  const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const choose = (date: string) => { onChange(date); setOpen(false); };
+  return <div ref={root} className="date-filter" onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+    <button type="button" className="date-trigger" aria-label="Filtrar por fecha" aria-expanded={open} onClick={() => setOpen(!open)}><span>{value ? value.split("-").reverse().join("/") : "dd/mm/aaaa"}</span><Icon name="calendar" size={15} /></button>
+    {open && <div className="date-popover" role="dialog" aria-label="Seleccionar fecha">
+      <header><button type="button" aria-label="Mes anterior" onClick={() => setMonth(new Date(start.getFullYear(), start.getMonth() - 1, 1))}>‹</button><strong>{start.toLocaleDateString("es-MX", { month: "long", year: "numeric" })}</strong><button type="button" aria-label="Mes siguiente" onClick={() => setMonth(new Date(start.getFullYear(), start.getMonth() + 1, 1))}>›</button></header>
+      <div className="date-grid">{["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"].map((day) => <span key={day}>{day}</span>)}{days.map((day) => <button type="button" key={key(day)} aria-label={day.toLocaleDateString("es-MX", { dateStyle: "full" })} aria-pressed={key(day) === value} className={`${day.getMonth() !== start.getMonth() ? "other-month" : ""} ${key(day) === value ? "selected-day" : ""} ${key(day) === mexicoDate(new Date()) ? "today" : ""}`} onClick={() => choose(key(day))}>{day.getDate()}</button>)}</div>
+      <footer><button type="button" onClick={() => choose("")}>Borrar</button><button type="button" onClick={() => choose(mexicoDate(new Date()))}>Hoy</button></footer>
+    </div>}
+  </div>;
+}
+
+function mexicoDate(date: Date) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
 function MovementsPage({ title = "Movimientos" }: { title?: string }) {
   const fixedKind = ({ Entradas: "ENTRADA", Salidas: "SALIDA", Transferencias: "TRANSFERENCIA" } as Record<string, string>)[title];
   const [showForm, setShowForm] = useState(false);
@@ -365,7 +395,7 @@ function MovementsPage({ title = "Movimientos" }: { title?: string }) {
   const [movementSearch, setMovementSearch] = useState("");
   const [movementKind, setMovementKind] = useState(fixedKind || "Todos los tipos");
   const [movementDate, setMovementDate] = useState("");
-  const shownMovements = rows.filter((row) => (movementKind === "Todos los tipos" || row.kind === movementKind) && `${row.folio} ${row.concept}`.toLowerCase().includes(movementSearch.toLowerCase()) && (!movementDate || row.created_at.slice(0, 10) === movementDate));
+  const shownMovements = rows.filter((row) => (movementKind === "Todos los tipos" || row.kind === movementKind) && `${row.folio} ${row.concept}`.toLowerCase().includes(movementSearch.toLowerCase()) && (!movementDate || mexicoDate(new Date(row.created_at)) === movementDate));
   const [draft, setDraft] = useState({ type: fixedKind || "ENTRADA", warehouse: "Central", targetWarehouse: "Norte", product: "", quantity: "", notes: "" });
   const [message, setMessage] = useState("");
   const refreshMovements = async () => {
@@ -408,7 +438,7 @@ function MovementsPage({ title = "Movimientos" }: { title?: string }) {
     <PageHeading title={title} description="Registra y consulta todas las operaciones de inventario." action="Registrar movimiento" onAction={() => setShowForm(!showForm)} />
     {message && <div className={message.startsWith("Transacción") ? "inline-message success" : "inline-message"}><span>{message}</span><button onClick={() => setMessage("")}>×</button></div>}
     {showForm && <form className="card quick-form movement-form" onSubmit={addMovement}><div><label>Tipo<DashboardSelect value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value })} options={["ENTRADA", "SALIDA", "TRANSFERENCIA", "AJUSTE"]} /></label><label>{draft.type === "TRANSFERENCIA" ? "Almacén origen" : "Almacén"}<DashboardSelect value={draft.warehouse} onChange={(event) => setDraft({ ...draft, warehouse: event.target.value })} options={["Central", "Norte", "Sur"]} /></label>{draft.type === "TRANSFERENCIA" && <label>Almacén destino<DashboardSelect value={draft.targetWarehouse} onChange={(event) => setDraft({ ...draft, targetWarehouse: event.target.value })} options={["Central", "Norte", "Sur"]} /></label>}<label>Producto<input value={draft.product} onChange={(event) => setDraft({ ...draft, product: event.target.value })} placeholder="SKU o nombre del producto" /></label><label>Cantidad<input value={draft.quantity} onChange={(event) => setDraft({ ...draft, quantity: event.target.value })} type="number" min="1" placeholder="0" /></label></div><label>Notas<textarea value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} placeholder="Agrega una referencia u observación..." /></label><footer><button type="button" onClick={() => setShowForm(false)}>Cancelar</button><button type="submit">Confirmar transacción</button></footer></form>}
-    <section className="card table-card"><div className="table-tools"><label><Icon name="search" size={15} /><input value={movementSearch} onChange={(e) => setMovementSearch(e.target.value)} placeholder="Buscar por folio o concepto..." /></label><DashboardSelect value={movementKind} onChange={(e) => setMovementKind(e.target.value)} options={["Todos los tipos", "ENTRADA", "SALIDA", "TRANSFERENCIA", "AJUSTE"]} /><input className="date-input" type="date" value={movementDate} onChange={(e) => setMovementDate(e.target.value)} /></div>
+    <section className="card table-card"><div className="table-tools"><label><Icon name="search" size={15} /><input value={movementSearch} onChange={(e) => setMovementSearch(e.target.value)} placeholder="Buscar por folio o concepto..." /></label><DashboardSelect value={movementKind} onChange={(e) => setMovementKind(e.target.value)} options={["Todos los tipos", "ENTRADA", "SALIDA", "TRANSFERENCIA", "AJUSTE"]} /><DateFilter value={movementDate} onChange={setMovementDate} /></div>
       <div className="table-wrap"><table><thead><tr><th>Tipo</th><th>Folio</th><th>Concepto</th><th>Almacén</th><th>Cantidad</th><th>Responsable</th><th>Fecha</th></tr></thead><tbody>{shownMovements.map((movement) => <tr key={`${movement.folio}-${movement.concept}`}><td><b className={`movement-type ${movement.kind.toLowerCase()}`}>{movement.kind}</b></td><td><strong>{movement.folio}</strong></td><td>{movement.concept}</td><td>{movement.warehouse}</td><td><strong>{movement.kind === "SALIDA" ? "-" : "+"}{movement.quantity}</strong></td><td>{movement.owner}</td><td>{new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" }).format(new Date(movement.created_at))}</td></tr>)}</tbody></table></div>
     </section>
   </div>;
@@ -616,6 +646,33 @@ function Warehouses({ rows, onManage }: { rows: DashboardData["warehouses"]; onM
   );
 }
 
+function GlobalSearch({ role, onClose, onNavigate, onProduct }: { role: Role; onClose: () => void; onNavigate: (page: string) => void; onProduct: (sku: string) => void }) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const term = query.trim().toLocaleLowerCase("es-MX");
+  const pages = [...roleContent[role].menu.map(([name]) => name), "Configuración"].filter((page) => !term || page.toLocaleLowerCase("es-MX").includes(term));
+  useEffect(() => {
+    setResults([]); setError(false);
+    if (term.length < 2) { setLoading(false); return; }
+    let cancelled = false;
+    setLoading(true);
+    const timer = window.setTimeout(() => {
+      api<Product[]>(`/products?search=${encodeURIComponent(term)}`).then((items) => {
+        if (!cancelled) setResults(items.filter((row, i) => items.findIndex((other) => other.id === row.id) === i).slice(0, 8));
+      }).catch(() => { if (!cancelled) setError(true); }).finally(() => { if (!cancelled) setLoading(false); });
+    }, 250);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [term]);
+  return <div className="search-overlay" onClick={onClose}><section className="search-dialog" role="dialog" aria-modal="true" aria-label="Búsqueda global" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+    <header><Icon name="search" size={20} /><input autoFocus aria-label="Buscar productos o módulos" placeholder="Buscar productos, SKU o módulos..." value={query} onChange={(e) => setQuery(e.target.value)} /><button aria-label="Cerrar búsqueda" onClick={onClose}>×</button></header>
+    <div className="search-results">{pages.length > 0 && <><h3>Módulos</h3>{pages.map((page) => <button key={page} onClick={() => onNavigate(page)}>{page}<Icon name="chevron" size={14} /></button>)}</>}
+      {term.length >= 2 && <><h3>Productos</h3>{loading ? <p role="status">Buscando en Supabase...</p> : error ? <p role="alert">No se pudo consultar el inventario.</p> : results.length ? results.map((product) => <button key={product.id} onClick={() => onProduct(product.sku)}><span>{product.name}<small>{product.sku} · {product.category}</small></span><Icon name="chevron" size={14} /></button>) : <p>Sin productos que coincidan.</p>}</>}
+    </div>
+  </section></div>;
+}
+
 function App() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
@@ -625,8 +682,15 @@ function App() {
   const [clientRequests, setClientRequests] = useState<MaterialRequest[] | null>(null);
   const [active, setActive] = useState("Resumen");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [inventoryQuery, setInventoryQuery] = useState("");
   const role: Role = user?.role ?? "Administrador";
   const content = roleContent[role];
+  useEffect(() => {
+    const keydown = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && user) { e.preventDefault(); setSearchOpen(true); } };
+    window.addEventListener("keydown", keydown);
+    return () => window.removeEventListener("keydown", keydown);
+  }, [user]);
 
   useEffect(() => {
     api<SessionUser>("/auth/me")
@@ -697,12 +761,13 @@ function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar role={role} user={user} active={active} setActive={setActive} onLogout={() => void logout()} />
+      <Sidebar role={role} user={user} active={active} setActive={(page) => { setInventoryQuery(""); setActive(page); }} onLogout={() => void logout()} onSearch={() => setSearchOpen(true)} />
+      {searchOpen && <GlobalSearch role={role} onClose={() => setSearchOpen(false)} onNavigate={(page) => { setInventoryQuery(""); setActive(page); setSearchOpen(false); }} onProduct={(sku) => { setInventoryQuery(sku); setActive(role === "Administrador" ? "Inventario" : role === "Trabajador" ? "Existencias" : "Productos"); setSearchOpen(false); }} />}
       <main>
         <header className="topbar">
           <div><p>{content.eyebrow}</p><h1>{isDashboard ? `Buenos días, ${user.name.split(" ")[0]}` : active}</h1></div>
           <div className="top-actions">
-            <button className="icon-button" aria-label="Buscar"><Icon name="search" size={18} /></button>
+            <button className="icon-button" aria-label="Buscar" onClick={() => setSearchOpen(true)}><Icon name="search" size={18} /></button>
             <div className="notification-wrap">
               <button className="icon-button notification" aria-label="Notificaciones" onClick={() => setNotificationsOpen(!notificationsOpen)}><Icon name="bell" size={18} />{role !== "Cliente" && !!indicators?.low_stock && <i>{indicators.low_stock}</i>}</button>
               {notificationsOpen && <div className="notification-panel"><header><div><strong>Alertas de inventario</strong><span>{role === "Cliente" ? "Sin alertas disponibles" : indicators ? `${indicators.low_stock} existencias bajo mínimo` : "Sin datos"}</span></div><button onClick={() => setNotificationsOpen(false)}>×</button></header>{role !== "Cliente" && dashboard?.low_stock.map((item) => <article key={`${item.sku}-${item.warehouse}`}><i className="alert-dot amber" /><div><strong>Stock bajo</strong><p>{item.name} · {item.warehouse}</p><span>{item.quantity} de {item.minimum} unidades mínimas</span></div></article>)}</div>}
@@ -745,7 +810,7 @@ function App() {
           </section>
           </>}
         </>}
-        {inventoryPages.includes(active) && <InventoryPage role={role} />}
+        {inventoryPages.includes(active) && <InventoryPage key={`${active}-${inventoryQuery}`} role={role} initialQuery={inventoryQuery} />}
         {movementPages.includes(active) && <MovementsPage key={active} title={active} />}
         {active === "Solicitudes" && <RequestsPage />}
         {active === "Historial" && <ClientHistoryPage />}
