@@ -234,23 +234,30 @@ function PageHeading({ title, description, action, onAction, eyebrow = "GESTIÓN
 function InventoryPage({ role }: { role: Role }) {
   const [query, setQuery] = useState("");
   const [warehouse, setWarehouse] = useState("Todos los almacenes");
+  const [stockStatus, setStockStatus] = useState("Todos los estados");
+  const [page, setPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
   const [productRows, setProductRows] = useState<Product[]>([]);
   const [draft, setDraft] = useState({ sku: "", name: "", category: "Herramientas", stock: "" });
   const [message, setMessage] = useState("");
-  const filtered = productRows.filter((item) => `${item.sku} ${item.name} ${item.category}`.toLowerCase().includes(query.toLowerCase()) && (warehouse === "Todos los almacenes" || item.warehouse === warehouse));
+  const filtered = productRows.filter((item) => (warehouse === "Todos los almacenes" || item.warehouse === warehouse) && (stockStatus === "Todos los estados" || item.status === stockStatus));
+  const pageSize = 25;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const visibleRows = filtered.slice((Math.min(page, pageCount) - 1) * pageSize, Math.min(page, pageCount) * pageSize);
 
   const refreshProducts = async () => {
     try {
-      setProductRows(await api<Product[]>("/products"));
+      setProductRows(await api<Product[]>(`/products?search=${encodeURIComponent(query)}`));
     } catch (requestError) {
       setMessage(requestError instanceof ApiError ? requestError.message : "No fue posible cargar el inventario.");
     }
   };
 
   useEffect(() => {
-    void refreshProducts();
-  }, []);
+    setPage(1);
+    const timer = window.setTimeout(() => void refreshProducts(), 250);
+    return () => window.clearTimeout(timer);
+  }, [query, warehouse, stockStatus]);
 
   const addProduct = async (event: FormEvent) => {
     event.preventDefault();
@@ -298,20 +305,25 @@ function InventoryPage({ role }: { role: Role }) {
       {message && <div className={message.includes("correctamente") ? "inline-message success" : "inline-message"}><span>{message}</span><button onClick={() => setMessage("")}>×</button></div>}
       {showForm && <form className="card quick-form" onSubmit={addProduct}><div><label>SKU<input value={draft.sku} onChange={(event) => setDraft({ ...draft, sku: event.target.value })} placeholder="Ej. FER-2049" /></label><label>Nombre del producto<input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Descripción del producto" /></label><label>Categoría<DashboardSelect value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} options={["Herramientas", "Seguridad", "Materiales"]} /></label><label>Stock inicial<input value={draft.stock} onChange={(event) => setDraft({ ...draft, stock: event.target.value })} type="number" min="0" placeholder="0" /></label></div><footer><button type="button" onClick={() => setShowForm(false)}>Cancelar</button><button type="submit">Guardar producto</button></footer></form>}
       <section className="card table-card">
-        <div className="table-tools"><label><Icon name="search" size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nombre, SKU o categoría..." /></label><DashboardSelect value={warehouse} onChange={(event) => setWarehouse(event.target.value)} options={["Todos los almacenes", "Central", "Norte", "Sur"]} /><DashboardSelect options={["Todos los estados", "Disponible", "Bajo", "Crítico"]} /></div>
+        <div className="table-tools"><label><Icon name="search" size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nombre, SKU o categoría..." /></label><DashboardSelect value={warehouse} onChange={(event) => setWarehouse(event.target.value)} options={["Todos los almacenes", "Central", "Norte", "Sur"]} /><DashboardSelect value={stockStatus} onChange={(event) => setStockStatus(event.target.value)} options={["Todos los estados", "Disponible", "Bajo", "Agotado"]} /></div>
         <div className="table-wrap"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Almacén</th><th>Existencia</th>{role !== "Cliente" && <th>Costo unitario</th>}<th>Estado</th><th /></tr></thead><tbody>
-          {filtered.map((product, index) => <tr key={`${product.id}-${product.warehouse}`}><td><div className="table-product"><span className={`product-icon p-${index % 3}`}>{product.name.slice(0, 2).toUpperCase()}</span><div><strong>{product.name}</strong><small>{product.sku}</small></div></div></td><td>{product.category}</td><td>{product.warehouse}</td><td><strong>{product.quantity}</strong> {product.unit}</td>{role !== "Cliente" && <td>{new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(product.unit_cost)}</td>}<td><b className={`table-status ${product.status.toLowerCase()}`}>{product.status}</b></td><td>{role === "Administrador" ? <button className="delete-button" onClick={() => void removeProduct(product)}>Eliminar</button> : role === "Cliente" ? <button className="request-item-button">Solicitar</button> : <button className="location-button">Ubicar</button>}</td></tr>)}
+          {visibleRows.map((product, index) => <tr key={`${product.id}-${product.warehouse}`}><td><div className="table-product"><span className={`product-icon p-${index % 3}`}>{product.name.slice(0, 2).toUpperCase()}</span><div><strong>{product.name}</strong><small>{product.sku}</small></div></div></td><td>{product.category}</td><td>{product.warehouse}</td><td><strong>{product.quantity}</strong> {product.unit}</td>{role !== "Cliente" && <td>{new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(product.unit_cost)}</td>}<td><b className={`table-status ${product.status.toLowerCase()}`}>{product.status}</b></td><td>{role === "Administrador" ? <button className="delete-button" onClick={() => { if (window.confirm(`¿Desactivar ${product.name} en todos los almacenes?`)) void removeProduct(product); }}>Eliminar</button> : role === "Cliente" ? <button className="request-item-button">Solicitar</button> : <button className="location-button">Ubicar</button>}</td></tr>)}
         </tbody></table></div>
-        <footer className="table-footer"><span>Mostrando {filtered.length} de 428 productos</span><div><button>Anterior</button><b>1</b><button>Siguiente</button></div></footer>
+        <footer className="table-footer"><span>Mostrando {visibleRows.length} de {filtered.length} existencias consultadas{productRows.length === 500 ? " (límite 500; usa búsqueda)" : ""}</span><div><button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Anterior</button><b>{Math.min(page, pageCount)} / {pageCount}</b><button disabled={page >= pageCount} onClick={() => setPage((p) => p + 1)}>Siguiente</button></div></footer>
       </section>
     </div>
   );
 }
 
 function MovementsPage({ title = "Movimientos" }: { title?: string }) {
+  const fixedKind = ({ Entradas: "ENTRADA", Salidas: "SALIDA", Transferencias: "TRANSFERENCIA" } as Record<string, string>)[title];
   const [showForm, setShowForm] = useState(false);
   const [rows, setRows] = useState<Movement[]>([]);
-  const [draft, setDraft] = useState({ type: "ENTRADA", warehouse: "Central", targetWarehouse: "Norte", product: "", quantity: "", notes: "" });
+  const [movementSearch, setMovementSearch] = useState("");
+  const [movementKind, setMovementKind] = useState(fixedKind || "Todos los tipos");
+  const [movementDate, setMovementDate] = useState("");
+  const shownMovements = rows.filter((row) => (movementKind === "Todos los tipos" || row.kind === movementKind) && `${row.folio} ${row.concept}`.toLowerCase().includes(movementSearch.toLowerCase()) && (!movementDate || row.created_at.slice(0, 10) === movementDate));
+  const [draft, setDraft] = useState({ type: fixedKind || "ENTRADA", warehouse: "Central", targetWarehouse: "Norte", product: "", quantity: "", notes: "" });
   const [message, setMessage] = useState("");
   const refreshMovements = async () => {
     try {
@@ -342,7 +354,7 @@ function MovementsPage({ title = "Movimientos" }: { title?: string }) {
         }),
       });
       await refreshMovements();
-      setDraft({ type: "ENTRADA", warehouse: "Central", targetWarehouse: "Norte", product: "", quantity: "", notes: "" });
+      setDraft({ type: fixedKind || "ENTRADA", warehouse: "Central", targetWarehouse: "Norte", product: "", quantity: "", notes: "" });
       setShowForm(false);
       setMessage("Transacción registrada. Las existencias fueron actualizadas.");
     } catch (requestError) {
@@ -353,8 +365,8 @@ function MovementsPage({ title = "Movimientos" }: { title?: string }) {
     <PageHeading title={title} description="Registra y consulta todas las operaciones de inventario." action="Registrar movimiento" onAction={() => setShowForm(!showForm)} />
     {message && <div className={message.startsWith("Transacción") ? "inline-message success" : "inline-message"}><span>{message}</span><button onClick={() => setMessage("")}>×</button></div>}
     {showForm && <form className="card quick-form movement-form" onSubmit={addMovement}><div><label>Tipo<DashboardSelect value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value })} options={["ENTRADA", "SALIDA", "TRANSFERENCIA", "AJUSTE"]} /></label><label>{draft.type === "TRANSFERENCIA" ? "Almacén origen" : "Almacén"}<DashboardSelect value={draft.warehouse} onChange={(event) => setDraft({ ...draft, warehouse: event.target.value })} options={["Central", "Norte", "Sur"]} /></label>{draft.type === "TRANSFERENCIA" && <label>Almacén destino<DashboardSelect value={draft.targetWarehouse} onChange={(event) => setDraft({ ...draft, targetWarehouse: event.target.value })} options={["Central", "Norte", "Sur"]} /></label>}<label>Producto<input value={draft.product} onChange={(event) => setDraft({ ...draft, product: event.target.value })} placeholder="SKU o nombre del producto" /></label><label>Cantidad<input value={draft.quantity} onChange={(event) => setDraft({ ...draft, quantity: event.target.value })} type="number" min="1" placeholder="0" /></label></div><label>Notas<textarea value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} placeholder="Agrega una referencia u observación..." /></label><footer><button type="button" onClick={() => setShowForm(false)}>Cancelar</button><button type="submit">Confirmar transacción</button></footer></form>}
-    <section className="card table-card"><div className="table-tools"><label><Icon name="search" size={15} /><input placeholder="Buscar por folio o concepto..." /></label><DashboardSelect options={["Todos los tipos", "Entradas", "Salidas", "Transferencias"]} /><input className="date-input" type="date" defaultValue="2025-11-12" /></div>
-      <div className="table-wrap"><table><thead><tr><th>Tipo</th><th>Folio</th><th>Concepto</th><th>Almacén</th><th>Cantidad</th><th>Responsable</th><th>Fecha</th></tr></thead><tbody>{rows.map((movement) => <tr key={`${movement.folio}-${movement.concept}`}><td><b className={`movement-type ${movement.kind.toLowerCase()}`}>{movement.kind}</b></td><td><strong>{movement.folio}</strong></td><td>{movement.concept}</td><td>{movement.warehouse}</td><td><strong>{movement.kind === "SALIDA" ? "-" : "+"}{movement.quantity}</strong></td><td>{movement.owner}</td><td>{new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" }).format(new Date(movement.created_at))}</td></tr>)}</tbody></table></div>
+    <section className="card table-card"><div className="table-tools"><label><Icon name="search" size={15} /><input value={movementSearch} onChange={(e) => setMovementSearch(e.target.value)} placeholder="Buscar por folio o concepto..." /></label><DashboardSelect value={movementKind} onChange={(e) => setMovementKind(e.target.value)} options={["Todos los tipos", "ENTRADA", "SALIDA", "TRANSFERENCIA", "AJUSTE"]} /><input className="date-input" type="date" value={movementDate} onChange={(e) => setMovementDate(e.target.value)} /></div>
+      <div className="table-wrap"><table><thead><tr><th>Tipo</th><th>Folio</th><th>Concepto</th><th>Almacén</th><th>Cantidad</th><th>Responsable</th><th>Fecha</th></tr></thead><tbody>{shownMovements.map((movement) => <tr key={`${movement.folio}-${movement.concept}`}><td><b className={`movement-type ${movement.kind.toLowerCase()}`}>{movement.kind}</b></td><td><strong>{movement.folio}</strong></td><td>{movement.concept}</td><td>{movement.warehouse}</td><td><strong>{movement.kind === "SALIDA" ? "-" : "+"}{movement.quantity}</strong></td><td>{movement.owner}</td><td>{new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" }).format(new Date(movement.created_at))}</td></tr>)}</tbody></table></div>
     </section>
   </div>;
 }
@@ -691,7 +703,7 @@ function App() {
           </>}
         </>}
         {inventoryPages.includes(active) && <InventoryPage role={role} />}
-        {movementPages.includes(active) && <MovementsPage title={active} />}
+        {movementPages.includes(active) && <MovementsPage key={active} title={active} />}
         {active === "Solicitudes" && <RequestsPage />}
         {active === "Historial" && <ClientHistoryPage />}
         {active === "Mi perfil" && <ProfilePage />}

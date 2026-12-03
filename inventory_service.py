@@ -173,7 +173,7 @@ def create_product(
             cursor.execute(
                 """
                 INSERT INTO audit_log (user_id, action, entity, entity_id, details)
-                VALUES (%s, 'CREAR', 'product', %s, jsonb_build_object('sku', %s))
+                VALUES (%s, 'CREAR', 'product', %s, jsonb_build_object('sku', %s::text))
                 """,
                 (actor_id, product_id, payload["sku"]),
             )
@@ -341,7 +341,7 @@ def register_movement(
                 """
                 INSERT INTO audit_log (user_id, action, entity, entity_id, details)
                 VALUES (%s, 'REGISTRAR', 'inventory_movement', %s,
-                        jsonb_build_object('folio', %s, 'tipo', %s))
+                        jsonb_build_object('folio', %s::text, 'tipo', %s::text))
                 """,
                 (actor_id, movement_id, normalized_folio, normalized_kind),
             )
@@ -379,8 +379,8 @@ def transfer_inventory(
                 INSERT INTO audit_log (user_id, action, entity, details)
                 VALUES (%s, 'TRANSFERIR', 'inventory_balance',
                         jsonb_build_object(
-                            'folio', %s, 'origen', %s, 'destino', %s,
-                            'producto', %s, 'cantidad', %s))
+                            'folio', %s::text, 'origen', %s::bigint, 'destino', %s::bigint,
+                            'producto', %s::bigint, 'cantidad', %s::numeric))
                 """,
                 (
                     actor_id,
@@ -435,7 +435,7 @@ def dashboard_indicators() -> dict[str, Any]:
                     COALESCE(SUM(b.quantity), 0),
                     COUNT(*) FILTER (WHERE b.quantity <= p.minimum_stock),
                     (SELECT COUNT(*) FROM inventory_movement
-                     WHERE created_at >= CURRENT_DATE)
+                     WHERE (created_at AT TIME ZONE 'America/Mexico_City')::date = (CURRENT_TIMESTAMP AT TIME ZONE 'America/Mexico_City')::date)
                 FROM inventory_balance AS b
                 JOIN product AS p ON p.id = b.product_id
                 WHERE p.active = TRUE

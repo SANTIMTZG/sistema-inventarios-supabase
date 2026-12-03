@@ -432,7 +432,7 @@ def create_request(
                 """
                 INSERT INTO audit_log (user_id, action, entity, entity_id, details)
                 VALUES (%s, 'SOLICITAR', 'material_request', %s,
-                        jsonb_build_object('folio', %s))
+                        jsonb_build_object('folio', %s::text))
                 """,
                 (user["id"], request_id, folio),
             )
